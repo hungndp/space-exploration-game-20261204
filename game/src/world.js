@@ -178,7 +178,7 @@ export function createWorld(rng) {
     if (s.fuelBanked > 0) fresh = grant('f04') || fresh;
     if (s.visited.size >= 3) fresh = grant('f05') || fresh;
     if (s.visited.size >= 6) fresh = grant('f06') || fresh;
-    if (s.visited.size >= 12) fresh = grant('f07') || fresh;
+    if (s.visited.size >= 18) fresh = grant('f07') || fresh;
     if (s.discovered.size >= 10) fresh = grant('f08') || fresh;
     if (s.discovered.size >= 30) fresh = grant('f09') || fresh;
     if (s.discovered.size >= DISCOVERY_COUNT) fresh = grant('f10') || fresh;
@@ -313,6 +313,12 @@ export function createWorld(rng) {
     state.discoveriesPaid += pay;
     log(`DISCOVERY — ${site.name}: ${site.find}`);
     log(`Survey paid ${pay} credits. Cargo +${revealed.length * drillYield()} units.`);
+    // Deep survey: 3 planets carry a second, deeper discovery (find2) — it counts
+    // toward the 87 and lands as its own log line, never silently.
+    if (site.find2 && !state.discovered.has(`${key}:deep`)) {
+      state.discovered.add(`${key}:deep`);
+      log(`DISCOVERY — ${site.name} (deep survey): ${site.find2}`);
+    }
     checkFeats();
     if (state.sol >= SEASON_SOLS) endGame('The Long Dark arrived on sol 120.');
     return true;

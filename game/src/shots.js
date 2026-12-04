@@ -11,6 +11,11 @@ export function stageShot(name, world) {
   }
   if (name === 'play') {
     // Mid-season galaxy view: half the Reach visited, a route plotted, log full.
+    // Cover fiction is fully reconciled: the ledger lists the 3 legs actually
+    // flown (Solace→Ember→Tidepool→Veil), the log's slingshot line banks the same
+    // 8 fuel the TOTAL shows, and the plotted leg Veil→Tidepool slingshots via
+    // Marrow — the signature mechanic IS the cover's example leg. The ship is
+    // caught mid-flight (travelling) so plume + drift trail + velocity vector show.
     world.startGame('kestrel');
     s.visited.add('ember');
     s.visited.add('tidepool');
@@ -18,14 +23,20 @@ export function stageShot(name, world) {
     s.visited.add('veil');
     s.visited.add('harvest');
     s.systemId = 'veil';
-    s.pos = { x: SYSTEMS.find((x) => x.id === 'veil').x, y: SYSTEMS.find((x) => x.id === 'veil').y };
+    s.pos = { x: 772, y: 264 };
+    s.travelling = { from: { x: 880, y: 330 }, to: { x: 520, y: 110 }, t: 0.27, dur: 0.9 };
     s.fuel = 96;
     s.credits = 740;
     s.sol = 34;
     s.cargo = { ice: 6, iron: 4, helium: 3, crystal: 2 };
-    s.fuelBanked = 48;
-    s.route = world.planRoute('gallow');
-    s.targetId = 'gallow';
+    s.fuelBanked = 8;
+    s.route = world.planRoute('tidepool');
+    s.targetId = 'tidepool';
+    s.routeLedger = [
+      { text: 'Veil — 9 ly, 46 fuel, 9 sols', fuel: 46, sols: 9 },
+      { text: 'Tidepool — 4 ly, 24 fuel, 4 sols', fuel: 24, sols: 4 },
+      { text: 'Ember — 5 ly, 30 fuel, 5 sols', fuel: 30, sols: 5 },
+    ];
     const veil = SYSTEMS.find((x) => x.id === 'veil');
     s.scanned.add('veil:Lumen');
     s.discovered.add('veil:Lumen');
@@ -43,9 +54,9 @@ export function stageShot(name, world) {
     s.feats.add('f05');
     s.log.length = 0;
     world.log('DISCOVERY — Lumen: Crystal forests that sing when the wind moves through them.');
-    world.log('SLINGSHOT — flew Tidepool + Marrow and banked 16 fuel.');
+    world.log('SLINGSHOT — flew past Marrow on the way to Veil and banked 8 fuel.');
     world.log('CONTRACT — Ice for Haven delivered: +180 credits, Veil Charter standing up.');
-    world.log('SCAN — Gallow Prime: Titanium, Platinum + more (upgrade scanner).');
+    world.log('SCAN — Eventide: Dark Matter, Platinum + more (upgrade scanner).');
     world.log('EVENT — Drifting Cache: A sealed cache drifts by, stencilled with a Charter mark.');
     world.log('Arrived Veil (A0V white star). The nebula heart of the Reach.');
     s.view = 'galaxy';

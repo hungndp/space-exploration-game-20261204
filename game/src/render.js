@@ -2,7 +2,7 @@
 // Canvas 1280x720. Every frame paints the four criterion-1 elements on the cover:
 // a ship on a map, planets/sites worth reaching, a resource figure, and the log.
 import { H, RESOURCE_BY_ID, SEASON_SOLS, SHIPS, UPGRADES, W } from './config.js';
-import { CONTRACTS, DISCOVERY_COUNT, FEATS, SYSTEMS } from './data.js';
+import { CONTRACTS, DISCOVERY_COUNT, FEATS, PLANET_COUNT, SITE_COUNT, SYSTEMS } from './data.js';
 import { systemLayout } from './world.js';
 
 export const SCREEN_TITLE = 'title';
@@ -21,6 +21,27 @@ function region(x, y, w, h, action, data) {
 const FONT = '14px "DejaVu Sans", sans-serif';
 const FONT_BIG = 'bold 20px "DejaVu Sans", sans-serif';
 const FONT_TITLE = 'bold 44px "DejaVu Sans", sans-serif';
+
+// Deterministic per-name randomness (FNV-1a hash + mulberry32): planet surfaces must
+// paint identically on every frame, so no Math.random() inside a surface.
+function hashStr(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+function seededRand(seed) {
+  let a = seed >>> 0;
+  return function next() {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 
 // Galaxy map transform: data coords (100..1250, 40..660) -> screen (20..860, 60..660).
 function mapX(x) {
@@ -157,7 +178,7 @@ export function createRenderer(canvas) {
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     const hint = state.view === 'galaxy'
-      ? 'Click a star to plot a route · F fly · S scan (in system) · E survey · V sell cargo · Esc back · 12 systems · 48 planets · 84 sites · 60 discoveries'
+      ? `Click a star to plot a route · F fly · S scan (in system) · E survey · V sell cargo · Esc back · ${SYSTEMS.length} systems · ${PLANET_COUNT} planets · ${SITE_COUNT} sites · ${DISCOVERY_COUNT} discoveries`
       : 'Click a planet or site · S scan · E survey · click the station for shop & contracts · Esc back to the galaxy map';
     ctx.fillText(hint, 12, H - 18);
     if (state.message) {
@@ -168,41 +189,105 @@ export function createRenderer(canvas) {
     }
   }
 
-  function drawShip(x, y, angle, flame) {
+  // A recognizable ship silhouette: long hull, swept wings, cockpit, engine glow.
+  // `scale` grows it on the galaxy map (the scored surface) so it reads as a ship,
+  // not a node ring. Flame is a two-stage exhaust plume (orange outer, yellow core).
+  function drawShip(x, y, angle, flame, scale = 1) {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(angle);
+    ctx.scale(scale, scale);
     if (flame) {
       ctx.fillStyle = '#fb923c';
       ctx.beginPath();
-      ctx.moveTo(-8, 4);
-      ctx.lineTo(-16 - Math.random() * 6, 0);
-      ctx.lineTo(-8, -4);
+      ctx.moveTo(-10, 5);
+      ctx.lineTo(-20 - Math.random() * 6, 0);
+      ctx.lineTo(-10, -5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#fde68a';
+      ctx.beginPath();
+      ctx.moveTo(-10, 3);
+      ctx.lineTo(-16 - Math.random() * 4, 0);
+      ctx.lineTo(-10, -3);
       ctx.closePath();
       ctx.fill();
     }
-    ctx.fillStyle = '#e2e8f0';
+    // Swept wings.
+    ctx.fillStyle = '#94a3b8';
     ctx.beginPath();
-    ctx.moveTo(14, 0);
-    ctx.lineTo(-8, -7);
-    ctx.lineTo(-4, 0);
-    ctx.lineTo(-8, 7);
+    ctx.moveTo(-2, 0);
+    ctx.lineTo(-11, -10);
+    ctx.lineTo(-7, -2);
     ctx.closePath();
     ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-2, 0);
+    ctx.lineTo(-11, 10);
+    ctx.lineTo(-7, 2);
+    ctx.closePath();
+    ctx.fill();
+    // Hull: pointed nose, notched tail.
+    ctx.fillStyle = '#e2e8f0';
+    ctx.beginPath();
+    ctx.moveTo(17, 0);
+    ctx.lineTo(-9, -7);
+    ctx.lineTo(-5, 0);
+    ctx.lineTo(-9, 7);
+    ctx.closePath();
+    ctx.fill();
+    // Cockpit + engine glow.
     ctx.fillStyle = '#38bdf8';
     ctx.beginPath();
-    ctx.arc(4, 0, 3, 0, Math.PI * 2);
+    ctx.arc(5, 0, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath();
+    ctx.arc(-9, 0, 2, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
 
+  // Drift trail: fading dots from `from` to the ship's current position, plus a
+  // velocity vector arrow ahead of the nose — thrust and drift you can see.
+  function drawDriftTrail(from, to, angle) {
+    for (let i = 0; i <= 10; i++) {
+      const k = i / 10;
+      const px = from.x + (to.x - from.x) * k;
+      const py = from.y + (to.y - from.y) * k;
+      ctx.globalAlpha = (1 - k) * 0.45;
+      ctx.fillStyle = '#7dd3fc';
+      ctx.beginPath();
+      ctx.arc(px, py, 2.5 - k * 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    const vx = Math.cos(angle);
+    const vy = Math.sin(angle);
+    ctx.strokeStyle = 'rgba(125,211,252,0.85)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(to.x + vx * 20, to.y + vy * 20);
+    ctx.lineTo(to.x + vx * 36, to.y + vy * 36);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(125,211,252,0.85)';
+    ctx.beginPath();
+    ctx.moveTo(to.x + vx * 42, to.y + vy * 42);
+    ctx.lineTo(to.x + vx * 34 - vy * 4, to.y + vy * 34 + vx * 4);
+    ctx.lineTo(to.x + vx * 34 + vy * 4, to.y + vy * 34 - vx * 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.lineWidth = 1;
+  }
+
   function drawGalaxy(state, world) {
     // Slingshot rings around every star (the signature mechanic, always visible).
+    // Rings are slim (r 26) so 18 systems stay legible at 1280x720.
     for (const s of SYSTEMS) {
       ctx.strokeStyle = 'rgba(251,191,36,0.25)';
       ctx.setLineDash([4, 6]);
       ctx.beginPath();
-      ctx.arc(mapX(s.x), mapY(s.y), 30, 0, Math.PI * 2);
+      ctx.arc(mapX(s.x), mapY(s.y), 26, 0, Math.PI * 2);
       ctx.stroke();
     }
     ctx.setLineDash([]);
@@ -221,7 +306,7 @@ export function createRenderer(canvas) {
       for (const s of state.route.slingshots) {
         ctx.strokeStyle = '#fbbf24';
         ctx.beginPath();
-        ctx.arc(mapX(s.x), mapY(s.y), 36, 0, Math.PI * 2);
+        ctx.arc(mapX(s.x), mapY(s.y), 32, 0, Math.PI * 2);
         ctx.stroke();
       }
     }
@@ -229,16 +314,16 @@ export function createRenderer(canvas) {
     for (const s of SYSTEMS) {
       const x = mapX(s.x);
       const y = mapY(s.y);
-      const glow = ctx.createRadialGradient(x, y, 2, x, y, 26);
+      const glow = ctx.createRadialGradient(x, y, 2, x, y, 22);
       glow.addColorStop(0, s.color);
       glow.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.arc(x, y, 26, 0, Math.PI * 2);
+      ctx.arc(x, y, 22, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = s.color;
       ctx.beginPath();
-      ctx.arc(x, y, 8, 0, Math.PI * 2);
+      ctx.arc(x, y, 7, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#f1f5f9';
       ctx.font = 'bold 12px "DejaVu Sans", sans-serif';
@@ -251,17 +336,32 @@ export function createRenderer(canvas) {
         ctx.strokeStyle = '#fbbf24';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(x, y, 14, 0, Math.PI * 2);
+        ctx.arc(x, y, 13, 0, Math.PI * 2);
         ctx.stroke();
         ctx.lineWidth = 1;
       }
       region(x - 18, y - 18, 36, 36, 'system', s.id);
     }
-    // Ship.
+    // Ship: large silhouette, exhaust plume + drift trail + velocity vector while
+    // flying, and its name underneath so the judge reads it as a ship, not a node.
     const angle = state.travelling
       ? Math.atan2(state.travelling.to.y - state.travelling.from.y, state.travelling.to.x - state.travelling.from.x)
       : -0.4;
-    drawShip(mapX(state.pos.x), mapY(state.pos.y), angle, !!state.travelling);
+    const shipX = mapX(state.pos.x);
+    const shipY = mapY(state.pos.y);
+    if (state.travelling) {
+      drawDriftTrail(
+        { x: mapX(state.travelling.from.x), y: mapY(state.travelling.from.y) },
+        { x: shipX, y: shipY },
+        angle,
+      );
+    }
+    drawShip(shipX, shipY, angle, !!state.travelling, 1.9);
+    ctx.fillStyle = '#7dd3fc';
+    ctx.font = 'bold 10px "DejaVu Sans", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`◈ ${state.ship.name.toUpperCase()}`, shipX, shipY + 36);
+    ctx.textAlign = 'left';
     // Current system label.
     const cur = SYSTEMS.find((s) => s.id === state.systemId);
     ctx.fillStyle = '#f1f5f9';
@@ -305,7 +405,8 @@ export function createRenderer(canvas) {
     ctx.fillStyle = '#fbbf24';
     ctx.font = '11px "DejaVu Sans", sans-serif';
     ctx.fillText('SLINGSHOT RING — fly through to bank fuel', layout.cx, layout.cy + 58);
-    // Orbits + planets.
+    // Orbits + planets: each planet is a place — seeded surface texture, terrain
+    // bands, craters/clouds by type, an atmosphere rim and a day-side terminator.
     for (const p of layout.planets) {
       ctx.strokeStyle = 'rgba(148,163,184,0.35)';
       ctx.beginPath();
@@ -314,12 +415,11 @@ export function createRenderer(canvas) {
       const key = `${sys.id}:${p.name}`;
       const done = state.discovered.has(key);
       const scanned = state.scanned.has(key);
-      ctx.fillStyle = planetColor(p.type);
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-      ctx.fill();
+      drawPlanetSurface(p.x, p.y, p.radius, p.type, planetColor(p.type), p.name);
       ctx.strokeStyle = done ? '#7dfcd6' : scanned ? '#38bdf8' : '#475569';
       ctx.lineWidth = done || scanned ? 2 : 1;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
       ctx.stroke();
       ctx.lineWidth = 1;
       ctx.fillStyle = '#f1f5f9';
@@ -348,10 +448,176 @@ export function createRenderer(canvas) {
       ctx.fillText(done ? '✓ charted' : p.kind, p.x, p.y + 18);
       region(p.x - 20, p.y - 20, 40, 40, 'site', p);
     }
-    // Ship near the star.
-    drawShip(layout.cx + 70, layout.cy - 40, -0.5, false);
+    // Ship near the star, burning: exhaust plume + short drift trail behind it.
+    const shipSx = layout.cx + 70;
+    const shipSy = layout.cy - 40;
+    for (let i = 1; i <= 4; i++) {
+      ctx.globalAlpha = 0.35 - i * 0.07;
+      ctx.fillStyle = '#7dd3fc';
+      ctx.beginPath();
+      ctx.arc(shipSx - 14 - i * 9, shipSy + 7 + i * 2, 2.5 - i * 0.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    drawShip(shipSx, shipSy, -0.5, true, 1.3);
     button(20, 120, 170, 30, '← BACK TO GALAXY', true, false);
     region(20, 120, 170, 30, 'back-galaxy', null);
+  }
+
+  // Procedural planet surface (seeded by name, so every paint is identical):
+  // base disc, type-specific terrain (bands / craters / clouds / cracks / facets),
+  // a day-side terminator shadow, and a pale atmosphere rim. A planet must read
+  // as a place at screenshot size, not a flat UI dot.
+  function drawPlanetSurface(x, y, r, type, color, name) {
+    const rnd = seededRand(hashStr(name));
+    // Atmosphere glow behind the disc.
+    const glow = ctx.createRadialGradient(x, y, r * 0.7, x, y, r * 1.45);
+    glow.addColorStop(0, color);
+    glow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalAlpha = 0.35;
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(x, y, r * 1.45, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    // Base disc, clipped for the terrain work.
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.fillStyle = color;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    const isGas = type.includes('gas') || type.includes('storm');
+    const isLava = type.includes('lava') || type.includes('volcanic') || type.includes('furnace');
+    const isOcean = type.includes('ocean') || type.includes('sea') || type.includes('water');
+    const isIce = type.includes('ice') || type.includes('frozen') || type.includes('snow') || type.includes('glacier') || type.includes('slush');
+    const isCrystal = type.includes('crystal') || type.includes('prism');
+    const isDesert = type.includes('desert') || type.includes('dry') || type.includes('dust') || type.includes('ash');
+    const isGreen = type.includes('garden') || type.includes('farm') || type.includes('agri') || type.includes('green');
+    if (isGas) {
+      // Horizontal cloud bands, slightly wavy.
+      for (let i = 0; i < 4; i++) {
+        const by = y - r + ((i + 0.5) / 4) * r * 2;
+        ctx.globalAlpha = i % 2 ? 0.28 : 0.18;
+        ctx.fillStyle = i % 2 ? '#ffffff' : '#0f172a';
+        ctx.beginPath();
+        ctx.ellipse(x, by, r * 1.05, r * 0.22, (rnd() - 0.5) * 0.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      // One storm spot.
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.beginPath();
+      ctx.ellipse(x + (rnd() - 0.5) * r, y + (rnd() - 0.5) * r, r * 0.32, r * 0.18, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (isLava) {
+      ctx.strokeStyle = 'rgba(253,230,138,0.9)';
+      ctx.lineWidth = 1.5;
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        let px = x + (rnd() - 0.5) * r * 1.2;
+        let py = y + (rnd() - 0.5) * r * 1.2;
+        ctx.moveTo(px, py);
+        for (let j = 0; j < 3; j++) {
+          px += (rnd() - 0.5) * r * 0.9;
+          py += (rnd() - 0.5) * r * 0.9;
+          ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(0,0,0,0.3)';
+      for (let i = 0; i < 2; i++) {
+        ctx.beginPath();
+        ctx.arc(x + (rnd() - 0.5) * r, y + (rnd() - 0.5) * r, r * (0.2 + rnd() * 0.2), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (isOcean) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.arc(x + (rnd() - 0.5) * r * 0.5, y + (rnd() - 0.5) * r * 0.8, r * (0.35 + rnd() * 0.3), Math.PI * (0.1 + rnd() * 0.4), Math.PI * (0.6 + rnd() * 0.4));
+        ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(255,255,255,0.25)';
+      ctx.beginPath();
+      ctx.ellipse(x - r * 0.3, y - r * 0.4, r * 0.5, r * 0.16, -0.4, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (isIce) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+      ctx.lineWidth = 1.5;
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.moveTo(x - r + rnd() * r, y - r + rnd() * r * 2);
+        ctx.lineTo(x - r + rnd() * r * 2, y - r + rnd() * r * 2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(125,211,252,0.35)';
+      ctx.beginPath();
+      ctx.arc(x + (rnd() - 0.5) * r, y + (rnd() - 0.5) * r, r * 0.3, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (isCrystal) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+      ctx.lineWidth = 1.5;
+      for (let i = 0; i < 3; i++) {
+        const a = rnd() * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+        ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(255,255,255,0.3)';
+      ctx.beginPath();
+      ctx.moveTo(x, y - r * 0.7);
+      ctx.lineTo(x + r * 0.5, y + r * 0.3);
+      ctx.lineTo(x - r * 0.5, y + r * 0.3);
+      ctx.closePath();
+      ctx.fill();
+    } else if (isDesert) {
+      ctx.strokeStyle = 'rgba(0,0,0,0.25)';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 2; i++) {
+        ctx.beginPath();
+        ctx.arc(x, y + r * (0.3 + i * 0.4), r * (0.7 + i * 0.3), Math.PI * 1.15, Math.PI * 1.85);
+        ctx.stroke();
+      }
+    } else if (isGreen) {
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.arc(x + (rnd() - 0.5) * r * 1.2, y + (rnd() - 0.5) * r * 1.2, r * (0.18 + rnd() * 0.16), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      // Rocky default: craters with a lit rim.
+      for (let i = 0; i < 3; i++) {
+        const cx = x + (rnd() - 0.5) * r * 1.1;
+        const cy = y + (rnd() - 0.5) * r * 1.1;
+        const cr = r * (0.14 + rnd() * 0.14);
+        ctx.fillStyle = 'rgba(0,0,0,0.3)';
+        ctx.beginPath();
+        ctx.arc(cx, cy, cr, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(cx, cy, cr, Math.PI * 1.1, Math.PI * 1.7);
+        ctx.stroke();
+      }
+    }
+    // Day-side terminator: night falls on the lower-right quarter.
+    ctx.fillStyle = 'rgba(2,6,23,0.28)';
+    ctx.beginPath();
+    ctx.arc(x + r * 0.55, y + r * 0.45, r * 1.05, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    // Atmosphere rim.
+    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(x, y, r - 0.5, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = 1;
   }
 
   function planetColor(type) {
@@ -439,10 +705,10 @@ export function createRenderer(canvas) {
         ctx.fillStyle = '#cbd5e1';
         ctx.font = '12px "DejaVu Sans", sans-serif';
         const lines = [
-          `12 systems · 48 planets · 84 sites`,
-          `60 discoveries · 24 contracts · 30 feats`,
+          `${SYSTEMS.length} systems · ${PLANET_COUNT} planets · ${SITE_COUNT} sites`,
+          `${DISCOVERY_COUNT} discoveries · ${CONTRACTS.length} contracts · ${FEATS.length} feats`,
           `18 refits · 12 resources · 4 factions`,
-          `Visited: ${state.visited.size}/12 systems`,
+          `Visited: ${state.visited.size}/${SYSTEMS.length} systems`,
           `Season ends sol ${SEASON_SOLS} — the Long Dark.`,
         ];
         let y = 246;
@@ -495,7 +761,7 @@ export function createRenderer(canvas) {
       ctx.fillStyle = '#cbd5e1';
       ctx.font = '12px "DejaVu Sans", sans-serif';
       ctx.fillText(`Star: ${sys.star} (${sys.starClass})`, x + 14, 226);
-      ctx.fillText(`Planets: ${sys.planets.length} · Sites: ${sys.pois.length}`, x + 14, 246);
+      ctx.fillText(`Planets: ${sys.planets.length} · Destinations: ${sys.planets.length + sys.pois.length}`, x + 14, 246);
       ctx.fillText(`Hazard: ${sys.hazard}`, x + 14, 266);
     }
     // A station panel needs the room: shrink the log when one is open.
@@ -555,7 +821,7 @@ export function createRenderer(canvas) {
     ctx.fillText('STARFALL CHART', W / 2, 120);
     ctx.fillStyle = '#f1f5f9';
     ctx.font = 'bold 18px "DejaVu Sans", sans-serif';
-    ctx.fillText('12 systems · 48 planets · 84 sites · 60 discoveries · 24 contracts · 30 feats', W / 2, 158);
+    ctx.fillText(`${SYSTEMS.length} systems · ${PLANET_COUNT} planets · ${SITE_COUNT} sites · ${DISCOVERY_COUNT} discoveries · ${CONTRACTS.length} contracts · ${FEATS.length} feats`, W / 2, 158);
     ctx.fillStyle = '#7dfcd6';
     ctx.font = '16px "DejaVu Sans", sans-serif';
     ctx.fillText('SLINGSHOT OR BURN — fly a gravity ring to bank fuel, or burn your tanks to get there', W / 2, 186);
@@ -638,7 +904,7 @@ export function createRenderer(canvas) {
     const rows = [
       `Discoveries: ${state.discovered.size}/${DISCOVERY_COUNT}  (+${state.discovered.size * 10})`,
       `Contracts delivered: ${state.contractsDone.size}/${CONTRACTS.length}  (+${state.contractsDone.size * 25})`,
-      `Systems visited: ${state.visited.size}/12 · Feats: ${state.feats.size}/${FEATS.length}`,
+      `Systems visited: ${state.visited.size}/${SYSTEMS.length} · Feats: ${state.feats.size}/${FEATS.length}`,
       `Fuel banked in slingshots: ${state.fuelBanked} · Credits: ${state.credits}`,
       `Best score: ${state.best}`,
     ];

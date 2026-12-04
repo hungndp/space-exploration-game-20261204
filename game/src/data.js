@@ -1,7 +1,10 @@
-// Starfall Chart — the Veil Reach: 12 systems, 48 planets, 36 points of interest,
-// 60 named discoveries, 24 contracts, 30 feats, 24 events. All names are original.
-// Planet shape: { name, type, res: [resource ids], find: discovery text }.
+// Starfall Chart — the Veil Reach: 18 systems, 72 planets, 36 points of interest,
+// 108 sites, 87 named discoveries, 24 contracts, 30 feats, 24 events. All names are original.
+// Planet shape: { name, type, res: [resource ids], find: discovery text, find2?: deep-survey
+// discovery text (3 planets carry a second, deeper find) }.
 // POI shape: { kind: 'moon'|'derelict'|'station'|'anomaly', name, res, find }.
+// The 6 frontier systems (13–18) hold planets only — newly charted, no station yet —
+// which is why sites stay 36 POIs: 72 planets + 36 POIs = 108 sites.
 export const SYSTEMS = [
   {
     id: 'solace', name: 'Solace', star: 'Solace Prime', starClass: 'G2V yellow dwarf', color: '#ffd97a',
@@ -188,11 +191,84 @@ SYSTEMS.push(
   },
 );
 
+// --- Systems 13–18: the frontier (v2). Newly charted, no station yet — planets only.
+// Each has a distinct star class, hazard and human hook. 3 planets carry a second,
+// deeper discovery (find2) found on a deep survey: 72 planets + 12 anomalies + 3 = 87.
+SYSTEMS.push(
+  {
+    id: 'meridian', name: 'Meridian', star: 'Meridian White', starClass: 'A2V white star', color: '#f0f4ff',
+    x: 150, y: 170, hazard: 'Comet swarm — fast ice', hook: 'A beacon system, first light of the Reach.',
+    planets: [
+      { name: 'Firstlight', type: 'beacon world', res: ['silica', 'crystal'], find: 'A world of mirrors built to catch the first light of the Reach — and throw it onward.' },
+      { name: 'Relay', type: 'comm world', res: ['iron', 'silica'], find: 'Relay dishes the size of towns, still listening for a signal that never came.' },
+      { name: 'Cometfall', type: 'ice world', res: ['ice', 'helium'], find: 'Comet ice, fresh-fallen, still fizzing in the thin air.', find2: 'Deep survey: a frozen archive under the ice — star charts from before the Charter.' },
+      { name: 'Dusk', type: 'twilight world', res: ['spore', 'ice'], find: 'A world in permanent dusk; the glowspores here never sleep.' },
+    ],
+    pois: [],
+  },
+  {
+    id: 'hollow', name: 'Hollow', star: 'Hollow Ember', starClass: 'White dwarf', color: '#d8e6ff',
+    x: 420, y: 400, hazard: 'Thin light — solar panels starve', hook: 'A dead star with a living secret.',
+    planets: [
+      { name: 'Coffin', type: 'hollow world', res: ['iron', 'titanium'], find: 'A world like a coffin lid, sealed tight — something knocks from inside.' },
+      { name: 'Vestige', type: 'ruin world', res: ['relic', 'silica'], find: 'Ruins older than the Charter, in a script no one can read and everyone quotes.' },
+      { name: 'Palefire', type: 'ember world', res: ['darkmatter', 'crystal'], find: 'The dead star\'s last fire, banked in crystal and still warm to the touch.' },
+      { name: 'Hush', type: 'quiet world', res: ['ice', 'spore'], find: 'The quietest world in the Reach after Amen — and the Choir will not say why.', find2: 'Deep survey: a sealed vault under the hush, humming one note.' },
+    ],
+    pois: [],
+  },
+  {
+    id: 'keel', name: 'Keel', star: 'Keel Red', starClass: 'M3V red dwarf', color: '#ff6b6b',
+    x: 640, y: 370, hazard: 'Flare star — violent outbursts', hook: 'A red star with a drowned world.',
+    planets: [
+      { name: 'Drown', type: 'ocean world', res: ['ice', 'xenon'], find: 'A world that is all ocean and one island; the island is a ship.' },
+      { name: 'Bilge', type: 'swamp world', res: ['spore', 'iron'], find: 'Swamps that smell of iron and rain; the bilge-rats here are the size of dogs.' },
+      { name: 'Keelhaul', type: 'storm world', res: ['xenon', 'helium'], find: 'Winds that strip a hull in an hour — and a weather station that still reports.' },
+      { name: 'Anchor', type: 'metal world', res: ['titanium', 'platinum'], find: 'A metal anchor the size of a moon, dropped by someone, somewhere, long ago.', find2: 'Deep survey: the anchor is hollow — a hangar, with a ship still in it.' },
+    ],
+    pois: [],
+  },
+  {
+    id: 'sable', name: 'Sable', star: 'Sable Young', starClass: 'T Tauri young star', color: '#ffd166',
+    x: 950, y: 80, hazard: 'Protoplanetary dust — sensors blind', hook: 'A young star still building its worlds.',
+    planets: [
+      { name: 'Cradle', type: 'nursery world', res: ['silica', 'crystal'], find: 'A world still being born; mountains rise while you watch.' },
+      { name: 'Emberling', type: 'ember world', res: ['iron', 'darkmatter'], find: 'A baby planet, still glowing from its making.' },
+      { name: 'Dustfall', type: 'dust world', res: ['silica', 'iron'], find: 'Dust that has not yet decided what planet to be.' },
+      { name: 'Proto', type: 'proto world', res: ['helium', 'xenon'], find: 'A ball of gas learning to be a world; the scoop-ships come here to practice.' },
+    ],
+    pois: [],
+  },
+  {
+    id: 'vigil', name: 'Vigil', star: 'Vigil Amber', starClass: 'K2V orange dwarf', color: '#ffb347',
+    x: 1150, y: 360, hazard: 'Warden blockade — papers checked twice', hook: 'The last checkpoint before the dark.',
+    planets: [
+      { name: 'Gatehouse', type: 'fortress world', res: ['titanium', 'iron'], find: 'A gatehouse world; every ship in the Reach has been waved through here once.' },
+      { name: 'Ledger', type: 'archive world', res: ['relic', 'silica'], find: 'The Wardens\' archive: every manifest, every fine, every pardon, in one cold vault.' },
+      { name: 'Watch', type: 'watch world', res: ['ice', 'helium'], find: 'A watchtower world; the crew here has watched the dark for forty years.' },
+      { name: 'Toll', type: 'toll world', res: ['platinum', 'iron'], find: 'A toll station the size of a moon; the tariff is one story, told well.' },
+    ],
+    pois: [],
+  },
+  {
+    id: 'abyss', name: 'Abyss', star: 'Abyss Pulse', starClass: 'Pulsar — neutron star', color: '#e0aaff',
+    x: 1160, y: 620, hazard: 'Radiation pulses — timing is everything', hook: 'A lighthouse that blinks in gamma rays.',
+    planets: [
+      { name: 'Pulse', type: 'pulse world', res: ['darkmatter', 'crystal'], find: 'A world that blinks with the pulsar — light, dark, light, dark, like a heartbeat.' },
+      { name: 'Gamma', type: 'radiation world', res: ['xenon', 'platinum'], find: 'Gamma-lit plains where the rocks glow faintly and the survey suits hum.' },
+      { name: 'Tick', type: 'clock world', res: ['titanium', 'relic'], find: 'A world of clockwork ruins, ticking in time with the star.' },
+      { name: 'Lastlight', type: 'dark world', res: ['darkmatter', 'relic'], find: 'The last light in the Reach; beyond it, only the Long Dark.' },
+    ],
+    pois: [],
+  },
+);
+
 // --- Derived counts (the ledger, computed not asserted) ---
-export const PLANET_COUNT = SYSTEMS.reduce((n, s) => n + s.planets.length, 0); // 48
+export const PLANET_COUNT = SYSTEMS.reduce((n, s) => n + s.planets.length, 0); // 72
 export const POI_COUNT = SYSTEMS.reduce((n, s) => n + s.pois.length, 0); // 36
-export const SITE_COUNT = PLANET_COUNT + POI_COUNT; // 84
-export const DISCOVERY_COUNT = PLANET_COUNT + SYSTEMS.reduce((n, s) => n + s.pois.filter((p) => p.kind === 'anomaly').length, 0); // 48 + 12 = 60
+export const SITE_COUNT = PLANET_COUNT + POI_COUNT; // 108
+export const DEEP_DISCOVERY_COUNT = SYSTEMS.reduce((n, s) => n + s.planets.filter((p) => p.find2).length, 0); // 3
+export const DISCOVERY_COUNT = PLANET_COUNT + SYSTEMS.reduce((n, s) => n + s.pois.filter((p) => p.kind === 'anomaly').length, 0) + DEEP_DISCOVERY_COUNT; // 72 + 12 + 3 = 87
 
 // --- Contracts: 24 delivery jobs. { id, name, resource, qty, system, pay, bySol, faction } ---
 export const CONTRACTS = [
@@ -230,10 +306,10 @@ export const FEATS = [
   { id: 'f04', name: 'Slingshot', desc: 'Bank fuel in a gravity slingshot.' },
   { id: 'f05', name: 'Three Systems', desc: 'Visit 3 star systems.' },
   { id: 'f06', name: 'Six Systems', desc: 'Visit 6 star systems.' },
-  { id: 'f07', name: 'All Twelve', desc: 'Visit all 12 systems.' },
+  { id: 'f07', name: 'All Eighteen', desc: 'Visit all 18 systems.' },
   { id: 'f08', name: 'Ten Finds', desc: 'Log 10 discoveries.' },
   { id: 'f09', name: 'Thirty Finds', desc: 'Log 30 discoveries.' },
-  { id: 'f10', name: 'Full Chart', desc: 'Log all 60 discoveries.' },
+  { id: 'f10', name: 'Full Chart', desc: 'Log all 87 discoveries.' },
   { id: 'f11', name: 'First Contract', desc: 'Deliver your first contract.' },
   { id: 'f12', name: 'Five Contracts', desc: 'Deliver 5 contracts.' },
   { id: 'f13', name: 'Twelve Contracts', desc: 'Deliver 12 contracts.' },
