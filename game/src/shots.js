@@ -1,0 +1,117 @@
+// Staged screenshot scenes (?shot=name&seed=N): deterministic, rich frames for the
+// dossier's contact sheet. Each scene paints twice, then sets window.__shotReady.
+import { SYSTEMS } from './data.js';
+
+export function stageShot(name, world) {
+  const s = world.state;
+  if (name === 'start') {
+    s.screen = 'title';
+    s.shipId = 'kestrel';
+    return { screen: 'title' };
+  }
+  if (name === 'play') {
+    // Mid-season galaxy view: half the Reach visited, a route plotted, log full.
+    world.startGame('kestrel');
+    s.visited.add('ember');
+    s.visited.add('tidepool');
+    s.visited.add('marrow');
+    s.visited.add('veil');
+    s.visited.add('harvest');
+    s.systemId = 'veil';
+    s.pos = { x: SYSTEMS.find((x) => x.id === 'veil').x, y: SYSTEMS.find((x) => x.id === 'veil').y };
+    s.fuel = 96;
+    s.credits = 740;
+    s.sol = 34;
+    s.cargo = { ice: 6, iron: 4, helium: 3, crystal: 2 };
+    s.fuelBanked = 48;
+    s.route = world.planRoute('gallow');
+    s.targetId = 'gallow';
+    const veil = SYSTEMS.find((x) => x.id === 'veil');
+    s.scanned.add('veil:Lumen');
+    s.discovered.add('veil:Lumen');
+    s.discovered.add('solace:Haven');
+    s.discovered.add('ember:Furnace');
+    s.discovered.add('tidepool:Azure');
+    s.discovered.add('marrow:Marrow Prime');
+    s.discovered.add('harvest:Sheaf');
+    s.contractsDone.add('c01');
+    s.contractsDone.add('c03');
+    s.feats.add('f01');
+    s.feats.add('f02');
+    s.feats.add('f03');
+    s.feats.add('f04');
+    s.feats.add('f05');
+    s.log.length = 0;
+    world.log('DISCOVERY — Lumen: Crystal forests that sing when the wind moves through them.');
+    world.log('SLINGSHOT — flew Tidepool + Marrow and banked 16 fuel.');
+    world.log('CONTRACT — Ice for Haven delivered: +180 credits, Veil Charter standing up.');
+    world.log('SCAN — Gallow Prime: Titanium, Platinum + more (upgrade scanner).');
+    world.log('EVENT — Drifting Cache: A sealed cache drifts by, stencilled with a Charter mark.');
+    world.log('Arrived Veil (A0V white star). The nebula heart of the Reach.');
+    s.view = 'galaxy';
+    return { screen: 'play' };
+  }
+  if (name === 'survey') {
+    // System view: a planet selected, scanned, ready to survey, station panel visible.
+    world.startGame('moth');
+    s.systemId = 'ember';
+    s.visited.add('ember');
+    s.fuel = 96;
+    s.credits = 410;
+    s.sol = 18;
+    s.cargo = { ice: 3, iron: 2 };
+    const ember = SYSTEMS.find((x) => x.id === 'ember');
+    s.pos = { x: ember.x, y: ember.y };
+    const furnace = ember.planets[0];
+    s.selectedSite = { ...furnace, kind: 'planet', systemId: 'ember' };
+    s.scanned.add('ember:Furnace');
+    s.discovered.add('solace:Haven');
+    s.log.length = 0;
+    world.log('SCAN — Furnace: Titanium, Platinum.');
+    world.log('DISCOVERY — Haven: Terraced farms under a green sky — the Charter\'s breadbasket.');
+    world.log('Arrived Ember (M1V red dwarf). A dim red star with a furnace world.');
+    s.view = 'system';
+    return { screen: 'play' };
+  }
+  if (name === 'station') {
+    // System view with the station selected: shop + contracts + sell visible.
+    world.startGame('dart');
+    s.systemId = 'solace';
+    s.fuel = 60;
+    s.credits = 620;
+    s.sol = 22;
+    s.cargo = { ice: 6, iron: 8, silica: 4 };
+    const solace = SYSTEMS.find((x) => x.id === 'solace');
+    s.pos = { x: solace.x, y: solace.y };
+    s.selectedSite = { ...solace.pois[0], kind: 'station', systemId: 'solace' };
+    s.scanned.add('solace:Charter Spire');
+    s.discovered.add('solace:Haven');
+    s.discovered.add('solace:Brine');
+    s.log.length = 0;
+    world.log('DISCOVERY — Brine: A sea that never freezes; fishing skiffs harvest icebergs.');
+    world.log('CONTRACT — Ice for Haven delivered: +180 credits, Veil Charter standing up.');
+    world.log('SCAN — Charter Spire: Fuel.');
+    s.view = 'system';
+    return { screen: 'play' };
+  }
+  if (name === 'end') {
+    world.startGame('kestrel');
+    s.sol = 120;
+    s.credits = 1840;
+    s.fuelBanked = 96;
+    s.discovered.add('solace:Haven');
+    s.discovered.add('ember:Furnace');
+    s.discovered.add('veil:Lumen');
+    s.discovered.add('far dark:Terminus');
+    s.contractsDone.add('c01');
+    s.contractsDone.add('c03');
+    s.contractsDone.add('c23');
+    s.feats.add('f01');
+    s.feats.add('f21');
+    s.visited.add('far dark');
+    s.visited.add('gallow');
+    world.endGame('The Long Dark arrived on sol 120.');
+    return { screen: 'over' };
+  }
+  return { screen: 'title' };
+}
