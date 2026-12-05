@@ -1,10 +1,10 @@
-// Starfall Chart — the Veil Reach: 18 systems, 72 planets, 36 points of interest,
-// 108 sites, 87 named discoveries, 24 contracts, 30 feats, 24 events. All names are original.
+// Starfall Chart — the Veil Reach: 20 systems, 80 planets, 36 points of interest,
+// 116 sites, 101 named discoveries, 24 contracts, 30 feats, 24 events. All names are original.
 // Planet shape: { name, type, res: [resource ids], find: discovery text, find2?: deep-survey
 // discovery text (3 planets carry a second, deeper find) }.
 // POI shape: { kind: 'moon'|'derelict'|'station'|'anomaly', name, res, find }.
-// The 6 frontier systems (13–18) hold planets only — newly charted, no station yet —
-// which is why sites stay 36 POIs: 72 planets + 36 POIs = 108 sites.
+// The 8 frontier systems (13–20) hold planets only — newly charted, no station yet —
+// which is why sites stay 36 POIs: 80 planets + 36 POIs = 116 sites.
 export const SYSTEMS = [
   {
     id: 'solace', name: 'Solace', star: 'Solace Prime', starClass: 'G2V yellow dwarf', color: '#ffd97a',
@@ -25,7 +25,7 @@ export const SYSTEMS = [
     id: 'ember', name: 'Ember', star: 'Ember Ash', starClass: 'M1V red dwarf', color: '#ff7a5c',
     x: 330, y: 180, hazard: 'Solar flares — shield advised', hook: 'A dim red star with a furnace world.',
     planets: [
-      { name: 'Furnace', type: 'lava world', res: ['titanium', 'platinum'], find: 'Rivers of molten metal. Mining drones skim the flow and come back glowing.' },
+      { name: 'Furnace', type: 'lava world', res: ['titanium', 'platinum'], find: 'Rivers of molten metal. Mining drones skim the flow and come back glowing.', find2: 'Deep survey: a cold room under the lava — a Charter cache, sealed before the flares, still stocked.' },
       { name: 'Ashfall', type: 'ash desert', res: ['silica', 'iron'], find: 'Grey dunes that bury a survey camp a little deeper every year.' },
       { name: 'Coal', type: 'carbon world', res: ['iron', 'relic'], find: 'Black diamonds the size of fists, and a mine shaft that goes down past the old maps.' },
       { name: 'Wick', type: 'tidally locked rock', res: ['helium', 'ice'], find: 'One side burns, one side freezes. The terminator line is the only place to stand.' },
@@ -40,7 +40,7 @@ export const SYSTEMS = [
     id: 'tidepool', name: 'Tidepool', star: 'Tidepool Blue', starClass: 'B8V blue giant', color: '#7db8ff',
     x: 520, y: 110, hazard: 'Radiation belts', hook: 'A hot blue star with ringed giants.',
     planets: [
-      { name: 'Azure', type: 'gas giant', res: ['helium', 'xenon'], find: 'A blue giant whose storms are bigger than moons. Scoop-ships surf its cloud tops.' },
+      { name: 'Azure', type: 'gas giant', res: ['helium', 'xenon'], find: 'A blue giant whose storms are bigger than moons. Scoop-ships surf its cloud tops.', find2: 'Deep survey: a storm core that never moves — and a survey drone, still transmitting, inside it.' },
       { name: 'Ringlet', type: 'ringed world', res: ['ice', 'silica'], find: 'Rings of bright ice, shepherded by a moon no bigger than a town.' },
       { name: 'Foam', type: 'ocean moon', res: ['ice', 'spore'], find: 'Warm seas under thin ice; something glows in the deep and it is not the sun.' },
       { name: 'Spindrift', type: 'storm world', res: ['xenon', 'helium'], find: 'Winds of 900 km/h strip paint off hulls. The weather station here is uncrewed for a reason.' },
@@ -85,7 +85,7 @@ export const SYSTEMS = [
     id: 'gallow', name: 'Gallow', star: 'Gallow Black', starClass: 'Black hole remnant', color: '#b18cff',
     x: 1050, y: 480, hazard: 'Extreme gravity — slingshot heaven, danger too', hook: 'A dead star that still pulls.',
     planets: [
-      { name: 'Eventide', type: 'accretion world', res: ['darkmatter', 'platinum'], find: 'A world lit only by the accretion disc. Its nights are brighter than most days.' },
+      { name: 'Eventide', type: 'accretion world', res: ['darkmatter', 'platinum'], find: 'A world lit only by the accretion disc. Its nights are brighter than most days.', find2: 'Deep survey: a signal from under the accretion disc, repeating the same three words.' },
       { name: 'Gallows', type: 'shattered world', res: ['relic', 'titanium'], find: 'A planet torn in half, its halves still orbiting each other like a warning.' },
       { name: 'Noose', type: 'iron world', res: ['iron', 'darkmatter'], find: 'Iron rains here, pulled sideways by the hole. The ground is a magnet.' },
       { name: 'Pardon', type: 'refuge world', res: ['ice', 'spore'], find: 'The one green world in a dead system — a monastery garden, tended by the Choir.' },
@@ -103,7 +103,7 @@ SYSTEMS.push(
     id: 'harvest', name: 'Harvest', star: 'Harvest Gold', starClass: 'G8V yellow dwarf', color: '#ffe08a',
     x: 240, y: 540, hazard: 'Harvest mites in the belts', hook: 'Breadbasket of the Reach.',
     planets: [
-      { name: 'Sheaf', type: 'farm world', res: ['ice', 'spore'], find: 'Wheat fields the size of seas, harvested by machines older than the Charter.' },
+      { name: 'Sheaf', type: 'farm world', res: ['ice', 'spore'], find: 'Wheat fields the size of seas, harvested by machines older than the Charter.', find2: 'Deep survey: a seed vault under the wheat, holding strains from before the Charter.' },
       { name: 'Thresh', type: 'agri world', res: ['silica', 'iron'], find: 'Greenhouses under glass domes; the air smells of rain and turned earth.' },
       { name: 'Husk', type: 'dry world', res: ['iron', 'silica'], find: 'A dry world of husks and stubble, where the wells ran low a generation ago.' },
       { name: 'Glean', type: 'garden moon-world', res: ['spore', 'ice'], find: 'Glowspore meadows that light the night. The spores are worth more than the wheat.' },
@@ -193,7 +193,7 @@ SYSTEMS.push(
 
 // --- Systems 13–18: the frontier (v2). Newly charted, no station yet — planets only.
 // Each has a distinct star class, hazard and human hook. 3 planets carry a second,
-// deeper discovery (find2) found on a deep survey: 72 planets + 12 anomalies + 3 = 87.
+// deeper discovery (find2) found on a deep survey (v3 adds 6 more: 9 deep finds).
 SYSTEMS.push(
   {
     id: 'meridian', name: 'Meridian', star: 'Meridian White', starClass: 'A2V white star', color: '#f0f4ff',
@@ -232,7 +232,7 @@ SYSTEMS.push(
     id: 'sable', name: 'Sable', star: 'Sable Young', starClass: 'T Tauri young star', color: '#ffd166',
     x: 950, y: 80, hazard: 'Protoplanetary dust — sensors blind', hook: 'A young star still building its worlds.',
     planets: [
-      { name: 'Cradle', type: 'nursery world', res: ['silica', 'crystal'], find: 'A world still being born; mountains rise while you watch.' },
+      { name: 'Cradle', type: 'nursery world', res: ['silica', 'crystal'], find: 'A world still being born; mountains rise while you watch.', find2: 'Deep survey: a mountain that rose while the survey ran — the world is still being born.' },
       { name: 'Emberling', type: 'ember world', res: ['iron', 'darkmatter'], find: 'A baby planet, still glowing from its making.' },
       { name: 'Dustfall', type: 'dust world', res: ['silica', 'iron'], find: 'Dust that has not yet decided what planet to be.' },
       { name: 'Proto', type: 'proto world', res: ['helium', 'xenon'], find: 'A ball of gas learning to be a world; the scoop-ships come here to practice.' },
@@ -254,7 +254,7 @@ SYSTEMS.push(
     id: 'abyss', name: 'Abyss', star: 'Abyss Pulse', starClass: 'Pulsar — neutron star', color: '#e0aaff',
     x: 1160, y: 620, hazard: 'Radiation pulses — timing is everything', hook: 'A lighthouse that blinks in gamma rays.',
     planets: [
-      { name: 'Pulse', type: 'pulse world', res: ['darkmatter', 'crystal'], find: 'A world that blinks with the pulsar — light, dark, light, dark, like a heartbeat.' },
+      { name: 'Pulse', type: 'pulse world', res: ['darkmatter', 'crystal'], find: 'A world that blinks with the pulsar — light, dark, light, dark, like a heartbeat.', find2: 'Deep survey: the pulsar\'s blink spells a pattern — a countdown, or a clock.' },
       { name: 'Gamma', type: 'radiation world', res: ['xenon', 'platinum'], find: 'Gamma-lit plains where the rocks glow faintly and the survey suits hum.' },
       { name: 'Tick', type: 'clock world', res: ['titanium', 'relic'], find: 'A world of clockwork ruins, ticking in time with the star.' },
       { name: 'Lastlight', type: 'dark world', res: ['darkmatter', 'relic'], find: 'The last light in the Reach; beyond it, only the Long Dark.' },
@@ -263,12 +263,41 @@ SYSTEMS.push(
   },
 );
 
+// --- Systems 19–20: the far frontier (v3). Planets only, like systems 13–18.
+// Shoal sits in the bottom-left gap of the chart, Drift in the bottom-centre gap;
+// both were placed where the galaxy map stays legible (nearest neighbour 88+ px
+// on screen, no label overlaps — verified by node geometry + the re-shot cover).
+SYSTEMS.push(
+  {
+    id: 'shoal', name: 'Shoal', star: 'Shoal Shallows', starClass: 'K5V orange dwarf', color: '#ffcf99',
+    x: 300, y: 630, hazard: 'Shallow lanes — reef shoals', hook: 'A reef of dead ships, picked clean by salvagers.',
+    planets: [
+      { name: 'Reef', type: 'reef world', res: ['silica', 'iron'], find: 'A reef of wrecked hulls, picked clean by salvagers who leave the bones in place.' },
+      { name: 'Flotsam', type: 'debris world', res: ['iron', 'relic'], find: 'Flotsam from a hundred wrecks, drifting in a slow gyre around the star.' },
+      { name: 'Wrecklight', type: 'wreck world', res: ['titanium', 'platinum'], find: 'A wreck that still has its running lights on. No one boards it twice.' },
+      { name: 'Lowtide', type: 'tidal ocean world', res: ['ice', 'spore'], find: 'Tides a kilometre high, twice a day, and a shore that never stays put.' },
+    ],
+    pois: [],
+  },
+  {
+    id: 'drift', name: 'Drift', star: 'Drift Dark', starClass: 'Rogue system — no star', color: '#9fd8c9',
+    x: 760, y: 620, hazard: 'No star — cold and dark', hook: 'A system with no sun, adrift between the stars.',
+    planets: [
+      { name: 'Wayward', type: 'rogue world', res: ['darkmatter', 'relic'], find: 'A world with no sun, kept warm by its own core — and by something underneath.' },
+      { name: 'Coldharbor', type: 'frozen world', res: ['ice', 'helium'], find: 'A harbour frozen solid, its ships still moored, its crews still aboard — asleep.' },
+      { name: 'Drifter', type: 'ice storm world', res: ['ice', 'xenon'], find: 'An ice world in a permanent storm; the wind never stops, and neither do the survey beacons.' },
+      { name: 'Farlight', type: 'dark world', res: ['xenon', 'darkmatter'], find: 'The farthest light in the Reach — a lamp left burning for ships that never come.' },
+    ],
+    pois: [],
+  },
+);
+
 // --- Derived counts (the ledger, computed not asserted) ---
-export const PLANET_COUNT = SYSTEMS.reduce((n, s) => n + s.planets.length, 0); // 72
+export const PLANET_COUNT = SYSTEMS.reduce((n, s) => n + s.planets.length, 0); // 80
 export const POI_COUNT = SYSTEMS.reduce((n, s) => n + s.pois.length, 0); // 36
-export const SITE_COUNT = PLANET_COUNT + POI_COUNT; // 108
-export const DEEP_DISCOVERY_COUNT = SYSTEMS.reduce((n, s) => n + s.planets.filter((p) => p.find2).length, 0); // 3
-export const DISCOVERY_COUNT = PLANET_COUNT + SYSTEMS.reduce((n, s) => n + s.pois.filter((p) => p.kind === 'anomaly').length, 0) + DEEP_DISCOVERY_COUNT; // 72 + 12 + 3 = 87
+export const SITE_COUNT = PLANET_COUNT + POI_COUNT; // 116
+export const DEEP_DISCOVERY_COUNT = SYSTEMS.reduce((n, s) => n + s.planets.filter((p) => p.find2).length, 0); // 9
+export const DISCOVERY_COUNT = PLANET_COUNT + SYSTEMS.reduce((n, s) => n + s.pois.filter((p) => p.kind === 'anomaly').length, 0) + DEEP_DISCOVERY_COUNT; // 80 + 12 + 9 = 101
 
 // --- Contracts: 24 delivery jobs. { id, name, resource, qty, system, pay, bySol, faction } ---
 export const CONTRACTS = [
@@ -306,10 +335,10 @@ export const FEATS = [
   { id: 'f04', name: 'Slingshot', desc: 'Bank fuel in a gravity slingshot.' },
   { id: 'f05', name: 'Three Systems', desc: 'Visit 3 star systems.' },
   { id: 'f06', name: 'Six Systems', desc: 'Visit 6 star systems.' },
-  { id: 'f07', name: 'All Eighteen', desc: 'Visit all 18 systems.' },
+  { id: 'f07', name: 'All Twenty', desc: 'Visit all 20 systems.' },
   { id: 'f08', name: 'Ten Finds', desc: 'Log 10 discoveries.' },
   { id: 'f09', name: 'Thirty Finds', desc: 'Log 30 discoveries.' },
-  { id: 'f10', name: 'Full Chart', desc: 'Log all 87 discoveries.' },
+  { id: 'f10', name: 'Full Chart', desc: 'Log all 101 discoveries.' },
   { id: 'f11', name: 'First Contract', desc: 'Deliver your first contract.' },
   { id: 'f12', name: 'Five Contracts', desc: 'Deliver 5 contracts.' },
   { id: 'f13', name: 'Twelve Contracts', desc: 'Deliver 12 contracts.' },

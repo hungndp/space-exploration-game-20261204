@@ -4,13 +4,13 @@
 [![rank](https://make.fun/badge/best-space-exploration-game-20261204-1200/hungndp/space-exploration-game-20261204/rank.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-space-exploration-game-20261204-1200)
 [![reward](https://make.fun/badge/best-space-exploration-game-20261204-1200/hungndp/space-exploration-game-20261204/reward.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200?utm_source=github&utm_medium=readme&utm_campaign=best-space-exploration-game-20261204-1200)
 
-**STARFALL CHART: 18 systems · 72 planets · 108 sites · 87 discoveries · 24 contracts · 30 feats — slingshot or burn.** A complete, original space exploration game that plays offline in a desktop browser from static files. Chart the Veil Reach before the Long Dark arrives on sol 120: scan worlds, log discoveries, deliver contracts, refit your ship — and mind the fuel gauge.
+**STARFALL CHART: 20 systems · 80 planets · 116 sites · 101 discoveries · 24 contracts · 30 feats — slingshot or burn.** A complete, original space exploration game that plays offline in a desktop browser from static files. Chart the Veil Reach before the Long Dark arrives on sol 120: scan worlds, log discoveries, deliver contracts, refit your ship — and mind the fuel gauge.
 
 ## The game
 
-You are the survey ship *Kestrel's Wake* (or the Long Moth, or the Needle Dart — pick your hull on the title screen). The Veil Reach holds 18 named star systems, 72 planets and 36 more sites: moons, derelicts, stations and anomalies — 108 destinations, 87 named discoveries to log. The 6 frontier systems are newly charted and hold planets only — no station yet; 3 worlds hide a second, deeper discovery for a deep survey.
+You are the survey ship *Kestrel's Wake* (or the Long Moth, or the Needle Dart — pick your hull on the title screen). The Veil Reach holds 20 named star systems, 80 planets and 36 more sites: moons, derelicts, stations and anomalies — 116 destinations, 101 named discoveries to log. The 8 frontier systems are newly charted and hold planets only — no station yet; 9 worlds hide a second, deeper discovery for a deep survey.
 
-**The signature mechanic — SLINGSHOT OR BURN.** Every leg shows its fuel burn and its sols. Fly a gravity ring past another star and the slingshot banks fuel for free; burn your tanks and the fuel is gone. 182 of the 306 possible legs offer a slingshot — route choice is the game.
+**The signature mechanic — SLINGSHOT OR BURN.** Every leg shows its fuel burn and its sols. Fly a gravity ring past another star and the slingshot banks fuel for free; burn your tanks and the fuel is gone. 242 of the 380 possible legs offer a slingshot — route choice is the game.
 
 **Systems on board:**
 - **Travel** — galaxy map with route planner (distance, fuel, sols, slingshot refund, net fuel), 120-sol season clock, 24 random events on the road.

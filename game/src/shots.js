@@ -33,9 +33,9 @@ export function stageShot(name, world) {
     s.route = world.planRoute('tidepool');
     s.targetId = 'tidepool';
     s.routeLedger = [
-      { text: 'Veil — 9 ly, 46 fuel, 9 sols', fuel: 46, sols: 9 },
-      { text: 'Tidepool — 4 ly, 24 fuel, 4 sols', fuel: 24, sols: 4 },
-      { text: 'Ember — 5 ly, 30 fuel, 5 sols', fuel: 30, sols: 5 },
+      { text: 'Tidepool → Veil — 9 ly, 46 fuel, 9 sols', fuel: 46, sols: 9 },
+      { text: 'Ember → Tidepool — 4 ly, 24 fuel, 4 sols', fuel: 24, sols: 4 },
+      { text: 'Solace → Ember — 5 ly, 30 fuel, 5 sols', fuel: 30, sols: 5 },
     ];
     const veil = SYSTEMS.find((x) => x.id === 'veil');
     s.scanned.add('veil:Lumen');

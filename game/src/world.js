@@ -78,7 +78,8 @@ export function createWorld(rng) {
       cargoUsed: 0,
       cargoCap: SHIPS[0].cargo,
       scanned: new Set(), // site keys scanned
-      discovered: new Set(), // site keys discovered (surveyed)
+      discovered: new Set(), // site keys that count as discoveries (planets + anomalies + deep finds)
+      surveyed: new Set(), // every site key surveyed, discoveries or not (v3: stations/moons/derelicts no longer inflate FINDS)
       visited: new Set(['solace']),
       contractsDone: new Set(),
       contractsFailed: new Set(),
@@ -178,7 +179,7 @@ export function createWorld(rng) {
     if (s.fuelBanked > 0) fresh = grant('f04') || fresh;
     if (s.visited.size >= 3) fresh = grant('f05') || fresh;
     if (s.visited.size >= 6) fresh = grant('f06') || fresh;
-    if (s.visited.size >= 18) fresh = grant('f07') || fresh;
+    if (s.visited.size >= SYS.length) fresh = grant('f07') || fresh;
     if (s.discovered.size >= 10) fresh = grant('f08') || fresh;
     if (s.discovered.size >= 30) fresh = grant('f09') || fresh;
     if (s.discovered.size >= DISCOVERY_COUNT) fresh = grant('f10') || fresh;
@@ -256,12 +257,14 @@ export function createWorld(rng) {
     }
     state.fuel -= route.net;
     state.sol = Math.min(SEASON_SOLS, state.sol + route.sols);
-    state.routeLedger.unshift({ text: `${route.to.name} — ${route.ly} ly, ${route.net} fuel, ${route.sols} sols`, fuel: route.net, sols: route.sols });
+    const from = currentSystem();
+    // Ledger lines are origin → destination (v3: destination-only lines made the
+    // flown Tidepool→Veil leg read as a duplicate of the plotted Veil→Tidepool leg).
+    state.routeLedger.unshift({ text: `${from.name} → ${route.to.name} — ${route.ly} ly, ${route.net} fuel, ${route.sols} sols`, fuel: route.net, sols: route.sols });
     if (route.slingshots.length) {
       state.fuelBanked += route.refund;
       log(`SLINGSHOT — flew ${route.slingshots.map((s) => s.name).join(' + ')} and banked ${route.refund} fuel.`);
     }
-    const from = currentSystem();
     state.travelling = { from: { x: from.x, y: from.y }, to: { x: route.to.x, y: route.to.y }, t: 0, dur: 0.9 };
     state.systemId = toId;
     state.visited.add(toId);
@@ -295,7 +298,7 @@ export function createWorld(rng) {
 
   function surveySite(site) {
     const key = siteKey(site.systemId, site.name);
-    if (state.discovered.has(key)) {
+    if (state.surveyed.has(key)) {
       say(`${site.name} is already charted.`);
       return false;
     }
@@ -306,15 +309,20 @@ export function createWorld(rng) {
     const depth = scanDepth();
     const revealed = site.res.slice(0, depth);
     for (const r of revealed) state.cargo[r] = (state.cargo[r] || 0) + drillYield();
-    state.discovered.add(key);
+    state.surveyed.add(key);
+    // Only ledger discoveries count toward FINDS (v3 fix for the Layer-2 gap:
+    // stations, moons and derelicts used to inflate discovered past its own
+    // denominator). Planets and anomalies count; a raw planet has no kind yet.
+    const isDiscovery = site.kind === 'planet' || site.kind === 'anomaly' || site.kind === undefined;
+    if (isDiscovery) state.discovered.add(key);
     state.sol = Math.min(SEASON_SOLS, state.sol + SURVEY_SOLS);
     const pay = 25 + (state.upgrades.has('lab1') ? 10 : 0);
     state.credits += pay;
     state.discoveriesPaid += pay;
     log(`DISCOVERY — ${site.name}: ${site.find}`);
     log(`Survey paid ${pay} credits. Cargo +${revealed.length * drillYield()} units.`);
-    // Deep survey: 3 planets carry a second, deeper discovery (find2) — it counts
-    // toward the 87 and lands as its own log line, never silently.
+    // Deep survey: 9 planets carry a second, deeper discovery (find2) — it counts
+    // toward the 101 and lands as its own log line, never silently.
     if (site.find2 && !state.discovered.has(`${key}:deep`)) {
       state.discovered.add(`${key}:deep`);
       log(`DISCOVERY — ${site.name} (deep survey): ${site.find2}`);

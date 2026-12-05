@@ -43,6 +43,12 @@ function seededRand(seed) {
   };
 }
 
+// A site reads as charted once surveyed; the discovery ledger is a subset of the
+// surveyed set (v3: stations/moons/derelicts are surveyed but not discoveries).
+function isCharted(state, key) {
+  return state.discovered.has(key) || (state.surveyed && state.surveyed.has(key));
+}
+
 // Galaxy map transform: data coords (100..1250, 40..660) -> screen (20..860, 60..660).
 function mapX(x) {
   return 20 + ((x - 100) / 1150) * 840;
@@ -282,7 +288,7 @@ export function createRenderer(canvas) {
 
   function drawGalaxy(state, world) {
     // Slingshot rings around every star (the signature mechanic, always visible).
-    // Rings are slim (r 26) so 18 systems stay legible at 1280x720.
+    // Rings are slim (r 26) so 20 systems stay legible at 1280x720.
     for (const s of SYSTEMS) {
       ctx.strokeStyle = 'rgba(251,191,36,0.25)';
       ctx.setLineDash([4, 6]);
@@ -413,7 +419,7 @@ export function createRenderer(canvas) {
       ctx.arc(layout.cx, layout.cy, p.orbit, 0, Math.PI * 2);
       ctx.stroke();
       const key = `${sys.id}:${p.name}`;
-      const done = state.discovered.has(key);
+      const done = isCharted(state, key);
       const scanned = state.scanned.has(key);
       drawPlanetSurface(p.x, p.y, p.radius, p.type, planetColor(p.type), p.name);
       ctx.strokeStyle = done ? '#7dfcd6' : scanned ? '#38bdf8' : '#475569';
@@ -434,7 +440,7 @@ export function createRenderer(canvas) {
     // POIs.
     for (const p of layout.pois) {
       const key = `${sys.id}:${p.name}`;
-      const done = state.discovered.has(key);
+      const done = isCharted(state, key);
       const icon = p.kind === 'station' ? '▣' : p.kind === 'derelict' ? '✚' : p.kind === 'anomaly' ? '◆' : '●';
       ctx.fillStyle = p.kind === 'station' ? '#fbbf24' : p.kind === 'anomaly' ? '#c4b5fd' : p.kind === 'derelict' ? '#fca5a5' : '#9fd8ff';
       ctx.font = 'bold 16px "DejaVu Sans", sans-serif';
@@ -675,7 +681,11 @@ export function createRenderer(canvas) {
         region(x + 14, 300, 180, 36, 'fly', null);
         button(x + 206, 300, 160, 36, 'CANCEL', true, false);
         region(x + 206, 300, 160, 36, 'cancel-route', null);
-        // Route ledger (reconciled totals).
+        // Route ledger (reconciled totals). button() above leaves textAlign center /
+        // textBaseline middle behind; reset both, or the ledger centres on x+14 and
+        // its long lines strike through the Vigil label (caught on the v3 re-shoot).
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
         ctx.fillStyle = '#fbbf24';
         ctx.font = 'bold 13px "DejaVu Sans", sans-serif';
         ctx.fillText('— ROUTE LEDGER —', x + 14, 356);
@@ -729,7 +739,7 @@ export function createRenderer(canvas) {
     if (site) {
       const key = `${site.systemId}:${site.name}`;
       const scanned = state.scanned.has(key);
-      const done = state.discovered.has(key);
+      const done = isCharted(state, key);
       ctx.font = FONT;
       ctx.fillStyle = '#94a3b8';
       ctx.fillText(`${site.kind === 'planet' ? site.type : site.kind} · ${site.systemId}`, x + 14, 88);
