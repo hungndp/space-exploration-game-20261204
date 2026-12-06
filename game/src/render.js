@@ -970,7 +970,7 @@ export function createRenderer(canvas) {
     region(W / 2 - 130, 520, 260, 44, 'start', null);
     ctx.fillStyle = '#94a3b8';
     ctx.font = '12px "DejaVu Sans", sans-serif';
-    ctx.fillText('Mouse + keyboard · Click stars and planets · S scan · E survey · F fly · V sell', W / 2, 600);
+    ctx.fillText('Mouse + keyboard · Click stars and planets · S scan · E survey · F fly · V sell cargo', W / 2, 600);
     if (state.best > 0) {
       ctx.fillStyle = '#fde68a';
       ctx.font = 'bold 14px "DejaVu Sans", sans-serif';
