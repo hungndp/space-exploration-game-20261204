@@ -120,24 +120,30 @@ export function createRenderer(canvas) {
     ctx.fillRect(fx, 14, 150, 16);
     ctx.fillStyle = state.fuel < 25 ? '#ef4444' : '#f59e0b';
     ctx.fillRect(fx, 14, 150 * Math.max(0, state.fuel / state.maxFuel), 16);
-    ctx.fillStyle = '#f1f5f9';
-    ctx.font = FONT;
-    ctx.fillText(`FUEL ${Math.floor(state.fuel)}/${state.maxFuel}`, fx + 158, 23);
-    ctx.fillStyle = '#7dd3fc';
-    ctx.fillText(`◈ ${state.credits} cr`, 480, 23);
-    ctx.fillStyle = '#f1f5f9';
-    ctx.fillText(`SOL ${state.sol}/${SEASON_SOLS}`, 580, 23);
-    ctx.fillStyle = '#a5ff7d';
-    ctx.fillText(`CARGO ${world.cargoCount()}/${state.cargoCap}`, 680, 23);
-    ctx.fillStyle = '#7dfcd6';
-    ctx.fillText(`FINDS ${state.discovered.size}/${DISCOVERY_COUNT}`, 800, 23);
-    ctx.fillStyle = '#e9d5ff';
-    ctx.fillText(`CONTRACTS ${state.contractsDone.size}/${CONTRACTS.length}`, 920, 23);
-    ctx.fillStyle = '#fde68a';
-    ctx.fillText(`FEATS ${state.feats.size}/${FEATS.length}`, 1080, 23);
+    // Counters, laid out left→right by measured width (v4.1): REFITS joins the
+    // bar next to CONTRACTS/FEATS, and growing values can never collide with a
+    // neighbour — worst case (every counter at its maximum at once) still ends
+    // at ~1238 px. 13 px keeps that worst case inside the 1280 px frame.
+    ctx.font = '13px "DejaVu Sans", sans-serif';
+    const counters = [
+      [`FUEL ${Math.floor(state.fuel)}/${state.maxFuel}`, '#f1f5f9'],
+      [`◈ ${state.credits} cr`, '#7dd3fc'],
+      [`SOL ${state.sol}/${SEASON_SOLS}`, '#f1f5f9'],
+      [`CARGO ${world.cargoCount()}/${state.cargoCap}`, '#a5ff7d'],
+      [`FINDS ${state.discovered.size}/${DISCOVERY_COUNT}`, '#7dfcd6'],
+      [`CONTRACTS ${state.contractsDone.size}/${CONTRACTS.length}`, '#e9d5ff'],
+      [`REFITS ${state.upgrades.size}/${UPGRADES.length}`, '#fbbf24'],
+      [`FEATS ${state.feats.size}/${FEATS.length}`, '#fde68a'],
+    ];
+    let cx = fx + 158;
+    for (const [text, color] of counters) {
+      ctx.fillStyle = color;
+      ctx.fillText(text, cx, 23);
+      cx += ctx.measureText(text).width + 12;
+    }
     ctx.fillStyle = '#94a3b8';
     ctx.font = '12px "DejaVu Sans", sans-serif';
-    ctx.fillText(`SCORE ${world.score()}`, 1180, 23);
+    ctx.fillText(`SCORE ${world.score()}`, cx, 23);
   }
 
   function logPanel(state, x, y, w, h) {
@@ -160,21 +166,29 @@ export function createRenderer(canvas) {
     }
   }
 
+  // Returns the number of lines drawn, so callers can place what follows below
+  // wrapped text (v4.1: long contract lines wrap instead of overflowing).
   function wrapText(text, x, y, maxW, lh) {
     const words = text.split(' ');
     let line = '';
     let yy = y;
+    let lines = 0;
     for (const word of words) {
       const test = line ? `${line} ${word}` : word;
       if (ctx.measureText(test).width > maxW && line) {
         ctx.fillText(line, x, yy);
         line = word;
         yy += lh;
+        lines += 1;
       } else {
         line = test;
       }
     }
-    if (line) ctx.fillText(line, x, yy);
+    if (line) {
+      ctx.fillText(line, x, yy);
+      lines += 1;
+    }
+    return lines;
   }
 
   function hintBar(state) {
@@ -364,13 +378,22 @@ export function createRenderer(canvas) {
       ctx.beginPath();
       ctx.arc(x, y, 7, 0, Math.PI * 2);
       ctx.fill();
+      // Halo behind the labels (v4.1): the slingshot ring and the plotted route
+      // pass behind "Marrow"/"Tidepool" and strike through the glyphs — a dark
+      // stroke masks the lines behind the text without moving any label.
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#060a18';
       ctx.fillStyle = '#f1f5f9';
       ctx.font = 'bold 12px "DejaVu Sans", sans-serif';
-      ctx.textAlign = 'center';
+      ctx.strokeText(s.name, x, y + 22);
       ctx.fillText(s.name, x, y + 22);
       ctx.fillStyle = '#94a3b8';
       ctx.font = '10px "DejaVu Sans", sans-serif';
-      ctx.fillText(state.visited.has(s.id) ? '✓ charted' : 'uncharted', x, y + 34);
+      const status = state.visited.has(s.id) ? '✓ charted' : 'uncharted';
+      ctx.strokeText(status, x, y + 34);
+      ctx.fillText(status, x, y + 34);
+      ctx.lineWidth = 1;
       if (s.id === state.systemId) {
         ctx.strokeStyle = '#fbbf24';
         ctx.lineWidth = 2;
@@ -769,6 +792,10 @@ export function createRenderer(canvas) {
 
     // System view panel.
     const site = state.selectedSite;
+    // Where the station panel's content ends (0 when no station is open); the
+    // log starts below it so long contract rows can never push the refit teaser
+    // into the log (v4.1).
+    let stationEnd = 0;
     ctx.fillStyle = '#fbbf24';
     ctx.font = FONT_BIG;
     ctx.fillText(site ? site.name.toUpperCase() : 'SELECT A SITE', x + 14, 58);
@@ -798,7 +825,7 @@ export function createRenderer(canvas) {
         region(x + 14, 276, 260, 30, 'deep', null);
       }
       if (site.kind === 'station') {
-        drawStation(state, world, x, 286, w);
+        stationEnd = drawStation(state, world, x, 286, w);
       } else {
         // The deep-survey row sits at 276 on find2 planets; the hint drops below it.
         const ty = site.kind === 'planet' && site.find2 ? 322 : 292;
@@ -821,11 +848,17 @@ export function createRenderer(canvas) {
       ctx.fillText(`Planets: ${sys.planets.length} · Destinations: ${sys.planets.length + sys.pois.length}`, x + 14, 246);
       ctx.fillText(`Hazard: ${sys.hazard}`, x + 14, 266);
     }
-    // A station panel needs the room: shrink the log when one is open.
+    // A station panel needs the room: shrink the log when one is open, and start
+    // it below the station content when that runs long (v4.1) — never above 556,
+    // the v4 position, so the staged station shot is unchanged.
     const stationOpen = site && site.kind === 'station';
-    logPanel(state, x + 10, stationOpen ? 556 : 470, w - 20, stationOpen ? 118 : 204);
+    const logY = stationOpen ? Math.max(556, stationEnd + 6) : 470;
+    logPanel(state, x + 10, logY, w - 20, 674 - logY);
   }
 
+  // Returns the y just below the station panel's content, so the log can start
+  // below it (v4.1: a station with two long wrapped contract lines needs more
+  // room than the fixed 556 px log start allowed).
   function drawStation(state, world, x, y, w) {
     // Defence in depth with the button() save/restore above: the station text is
     // left/top aligned at x+14, so no line can spill past the panel's left edge.
@@ -834,10 +867,13 @@ export function createRenderer(canvas) {
     ctx.fillStyle = '#fbbf24';
     ctx.font = 'bold 13px "DejaVu Sans", sans-serif';
     ctx.fillText('— STATION —', x + 14, y);
-    button(x + 14, y + 20, 150, 30, `BUY FUEL +20 (${40} cr)`, state.credits >= 40 && state.fuel < state.maxFuel, false);
-    region(x + 14, y + 20, 150, 30, 'buy-fuel', null);
-    button(x + 176, y + 20, 150, 30, 'SELL CARGO  [V]', world.cargoCount() > 0, true);
-    region(x + 176, y + 20, 150, 30, 'sell', null);
+    // v4.1: the BUY FUEL label is 158 px at bold 13 and overflowed its 150 px
+    // button (the B touched the button's left edge). Both shop buttons are now
+    // 172 px wide, ending at x+366 inside the panel (inner edge x+386).
+    button(x + 14, y + 20, 172, 30, `BUY FUEL +20 (${40} cr)`, state.credits >= 40 && state.fuel < state.maxFuel, false);
+    region(x + 14, y + 20, 172, 30, 'buy-fuel', null);
+    button(x + 194, y + 20, 172, 30, 'SELL CARGO  [V]', world.cargoCount() > 0, true);
+    region(x + 194, y + 20, 172, 30, 'sell', null);
     // Contracts for this system.
     const cons = world.deliverableContractsFor(state.systemId).slice(0, 3);
     ctx.fillStyle = '#f1f5f9';
@@ -855,13 +891,19 @@ export function createRenderer(canvas) {
       const ok = have >= c.qty;
       ctx.fillStyle = ok ? '#7dfcd6' : '#cbd5e1';
       ctx.font = '12px "DejaVu Sans", sans-serif';
-      ctx.fillText(`• ${c.name} — ${have}/${c.qty} ${RESOURCE_BY_ID[c.resource].name} · ${c.pay} cr · by sol ${c.bySol}`, x + 14, yy);
+      // v4.1 (Layer-2 FIX-FIRST #1): each contract gets its own rows — the text
+      // line first, the DELIVER button on its own row below it — so a button can
+      // never cover contract text again. Long lines (the longest is 410 px
+      // against a 372 px inner width) wrap instead of overflowing the panel.
+      const lines = wrapText(`• ${c.name} — ${have}/${c.qty} ${RESOURCE_BY_ID[c.resource].name} · ${c.pay} cr · by sol ${c.bySol}`, x + 14, yy, w - 28, 15);
+      yy += lines * 15;
       if (ok) {
-        button(x + 14, yy + 4, 130, 24, 'DELIVER', true, true);
-        region(x + 14, yy + 4, 130, 24, 'deliver', c.id);
-        yy += 30;
+        button(x + 14, yy + 2, 130, 24, 'DELIVER', true, true);
+        region(x + 14, yy + 2, 130, 24, 'deliver', c.id);
+        yy += 2 + 24 + 6;
+      } else {
+        yy += 4;
       }
-      yy += 18;
     }
     // Cheapest unowned upgrade as the shop teaser. Two lines — name + price, then
     // the effect — because one line ("Next refit: Deep Probe — Deep surveys cost
@@ -876,9 +918,10 @@ export function createRenderer(canvas) {
       ctx.fillText(next.desc, x + 14, yy + 24);
       button(x + 14, yy + 40, 150, 28, 'BUY REFIT', state.credits >= next.cost, true);
       region(x + 14, yy + 40, 150, 28, 'buy-upgrade', next.id);
-    } else {
-      ctx.fillText(`All ${UPGRADES.length} refits installed.`, x + 14, yy + 6);
+      return yy + 68;
     }
+    ctx.fillText(`All ${UPGRADES.length} refits installed.`, x + 14, yy + 6);
+    return yy + 24;
   }
 
   function drawTitle(state, world) {
