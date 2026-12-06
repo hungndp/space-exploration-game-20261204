@@ -1,7 +1,7 @@
 // Starfall Chart — game state: travel, scan, survey, contracts, shop, feats, events.
 // Pure logic: no DOM, no canvas. render.js paints whatever this holds.
 import {
-  BEST_KEY, FACTIONS, FUEL_PER_LY, RESOURCE_BY_ID,
+  BEST_KEY, DEEP_SURVEY_SOLS, FACTIONS, FUEL_PER_LY, RESOURCE_BY_ID,
   SEASON_SOLS, SHIPS, SLINGSHOT_REFUND, SOLS_PER_LY, START_CREDITS, START_FUEL, SURVEY_SOLS,
   UPGRADES,
 } from './config.js';
@@ -143,6 +143,7 @@ export function createWorld(rng) {
     let b = 0;
     if (state.upgrades.has('scoop1')) b += 0.25;
     if (state.upgrades.has('scoop2')) b += 0.25;
+    if (state.upgrades.has('scoop3')) b += 0.25;
     return b;
   }
   function scanDepth() {
@@ -321,12 +322,34 @@ export function createWorld(rng) {
     state.discoveriesPaid += pay;
     log(`DISCOVERY — ${site.name}: ${site.find}`);
     log(`Survey paid ${pay} credits. Cargo +${revealed.length * drillYield()} units.`);
-    // Deep survey: 9 planets carry a second, deeper discovery (find2) — it counts
-    // toward the 101 and lands as its own log line, never silently.
-    if (site.find2 && !state.discovered.has(`${key}:deep`)) {
-      state.discovered.add(`${key}:deep`);
-      log(`DISCOVERY — ${site.name} (deep survey): ${site.find2}`);
+    checkFeats();
+    if (state.sol >= SEASON_SOLS) endGame('The Long Dark arrived on sol 120.');
+    return true;
+  }
+
+  // Deep survey (v4): a distinct player action, not an auto-award. A surveyed planet
+  // with a second find (find2) can be deep-surveyed for 1 sol (free with the Deep
+  // Probe refit) to reveal that second discovery as its own log line. The find2
+  // counts toward the 101 exactly once; stations/moons/derelicts have no find2.
+  function deepSurvey(site) {
+    const key = siteKey(site.systemId, site.name);
+    if (!site.find2) {
+      say(`${site.name} holds no deeper secret — survey it and move on.`);
+      return false;
     }
+    if (!state.surveyed.has(key)) {
+      say(`Survey ${site.name} first — a deep survey needs the first chart.`);
+      return false;
+    }
+    if (state.discovered.has(`${key}:deep`)) {
+      say(`${site.name} is already deep-surveyed.`);
+      return false;
+    }
+    const cost = state.upgrades.has('deep1') ? 0 : DEEP_SURVEY_SOLS;
+    state.sol = Math.min(SEASON_SOLS, state.sol + cost);
+    state.discovered.add(`${key}:deep`);
+    log(`DISCOVERY — ${site.name} (deep survey): ${site.find2}`);
+    if (cost > 0) log(`Deep survey cost ${cost} sol.`);
     checkFeats();
     if (state.sol >= SEASON_SOLS) endGame('The Long Dark arrived on sol 120.');
     return true;
@@ -453,6 +476,7 @@ export function createWorld(rng) {
     flyTo,
     scanSite,
     surveySite,
+    deepSurvey,
     buyFuel,
     buyUpgrade,
     sellCargo,

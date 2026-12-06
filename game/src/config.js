@@ -52,6 +52,10 @@ export const UPGRADES = [
   { id: 'lab1', name: 'Sample Lab', cost: 220, desc: 'Discoveries pay +25 credits', apply: 'lab' },
   { id: 'nav1', name: 'Slingshot Plotter', cost: 250, desc: 'Slingshot rings shown on map', apply: 'nav' },
   { id: 'radio1', name: 'Long Radio', cost: 190, desc: 'Contracts pay +20%', apply: 'radio' },
+  { id: 'deep1', name: 'Deep Probe', cost: 400, desc: 'Deep surveys cost 0 sols', apply: 'deep' },
+  { id: 'hold3', name: 'Cargo Rack III', cost: 520, desc: '+70 cargo', apply: 'cargo' },
+  { id: 'scoop3', name: 'Mag Scoop Mk III', cost: 560, desc: 'Slingshots bank +75% fuel', apply: 'scoop' },
+  { id: 'tank4', name: 'Aux Tank IV', cost: 650, desc: '+100 max fuel', apply: 'fuel' },
 ];
 
 // --- Factions: 4, standing shifts prices and contracts. ---
@@ -68,4 +72,5 @@ export const HOP_FUEL = 4; // in-system hop
 export const SLINGSHOT_REFUND = 8; // fuel banked per ring flown through (before scoop bonus)
 export const SOLS_PER_LY = 2; // sols spent per light-year
 export const SURVEY_SOLS = 1;
+export const DEEP_SURVEY_SOLS = 1; // a deep survey costs a sol; the Deep Probe refit makes it free
 export const SCAN_SOLS = 0;

@@ -7,7 +7,7 @@ import { BEST_KEY, SHIPS } from './config.js';
 import { createRandom } from './random.js';
 import { createWorld } from './world.js';
 import {
-  ACTION_BACK, ACTION_CONFIRM, ACTION_FLY, ACTION_SCAN, ACTION_SELL, ACTION_SURVEY, createInput,
+  ACTION_BACK, ACTION_CONFIRM, ACTION_DEEP, ACTION_FLY, ACTION_SCAN, ACTION_SELL, ACTION_SURVEY, createInput,
 } from './input.js';
 import { createAudio } from './audio.js';
 import { createRenderer, SCREEN_OVER, SCREEN_PLAY, SCREEN_TITLE } from './render.js';
@@ -133,6 +133,10 @@ function doAction(action, data) {
       if (s.selectedSite && world.surveySite(s.selectedSite)) audio.discover();
       else audio.bad();
       break;
+    case 'deep':
+      if (s.selectedSite && world.deepSurvey(s.selectedSite)) audio.discover();
+      else audio.bad();
+      break;
     case 'buy-fuel':
       if (world.buyFuel(20)) audio.coin();
       else audio.bad();
@@ -154,6 +158,9 @@ function doAction(action, data) {
       break;
     case ACTION_SURVEY:
       if (s.selectedSite && world.surveySite(s.selectedSite)) audio.discover();
+      break;
+    case ACTION_DEEP:
+      if (s.selectedSite && world.deepSurvey(s.selectedSite)) audio.discover();
       break;
     case ACTION_FLY:
       if (s.route && world.flyTo(s.route.to.id)) audio.fly();

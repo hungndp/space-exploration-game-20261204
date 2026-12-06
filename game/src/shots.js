@@ -63,35 +63,44 @@ export function stageShot(name, world) {
     return { screen: 'play' };
   }
   if (name === 'survey') {
-    // System view: a planet selected, scanned, ready to survey, station panel visible.
+    // System view: Furnace surveyed (discovery logged, cargo filled) and its deep
+    // survey still open — the DEEP SURVEY [D] button is the visible action, so the
+    // v4 mechanic shows in the frame instead of only in the log.
     world.startGame('moth');
     s.systemId = 'ember';
     s.visited.add('ember');
     s.fuel = 96;
     s.credits = 410;
     s.sol = 18;
-    s.cargo = { ice: 3, iron: 2 };
+    s.cargo = { ice: 3, iron: 2, titanium: 2, platinum: 2 };
     const ember = SYSTEMS.find((x) => x.id === 'ember');
     s.pos = { x: ember.x, y: ember.y };
     const furnace = ember.planets[0];
     s.selectedSite = { ...furnace, kind: 'planet', systemId: 'ember' };
     s.scanned.add('ember:Furnace');
+    s.surveyed.add('ember:Furnace');
+    s.discovered.add('ember:Furnace');
     s.discovered.add('solace:Haven');
     s.log.length = 0;
-    world.log('SCAN — Furnace: Titanium, Platinum.');
-    world.log('DISCOVERY — Haven: Terraced farms under a green sky — the Charter\'s breadbasket.');
     world.log('Arrived Ember (M1V red dwarf). A dim red star with a furnace world.');
+    world.log('DISCOVERY — Haven: Terraced farms under a green sky — the Charter\'s breadbasket.');
+    world.log('SCAN — Furnace: Titanium, Platinum.');
+    world.log('DISCOVERY — Furnace: Rivers of molten metal. Mining drones skim the flow and come back glowing.');
+    world.log('Survey paid 25 credits. Cargo +4 units.');
     s.view = 'system';
     return { screen: 'play' };
   }
   if (name === 'station') {
     // System view with the station selected: shop + contracts + sell visible.
+    // A veteran hull: all 18 v1–v3 refits installed, so the shop teaser shows the
+    // cheapest v4 refit (Deep Probe, 400 cr) instead of Aux Tank I again.
     world.startGame('dart');
     s.systemId = 'solace';
     s.fuel = 60;
     s.credits = 620;
     s.sol = 22;
     s.cargo = { ice: 6, iron: 8, silica: 4 };
+    for (const id of ['tank1', 'tank2', 'tank3', 'scoop1', 'scoop2', 'scan1', 'scan2', 'scan3', 'hold1', 'hold2', 'engine1', 'engine2', 'shield1', 'drill1', 'drill2', 'lab1', 'nav1', 'radio1']) s.upgrades.add(id);
     const solace = SYSTEMS.find((x) => x.id === 'solace');
     s.pos = { x: solace.x, y: solace.y };
     s.selectedSite = { ...solace.pois[0], kind: 'station', systemId: 'solace' };

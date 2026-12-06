@@ -1,10 +1,11 @@
-// Starfall Chart — the Veil Reach: 20 systems, 80 planets, 36 points of interest,
-// 116 sites, 101 named discoveries, 24 contracts, 30 feats, 24 events. All names are original.
+// Starfall Chart — the Veil Reach: 20 systems, 80 planets, 44 points of interest,
+// 124 sites, 101 named discoveries, 32 contracts, 30 feats, 24 events. All names are original.
 // Planet shape: { name, type, res: [resource ids], find: discovery text, find2?: deep-survey
-// discovery text (3 planets carry a second, deeper find) }.
+// discovery text (9 planets carry a second, deeper find, revealed by a deep survey) }.
 // POI shape: { kind: 'moon'|'derelict'|'station'|'anomaly', name, res, find }.
-// The 8 frontier systems (13–20) hold planets only — newly charted, no station yet —
-// which is why sites stay 36 POIs: 80 planets + 36 POIs = 116 sites.
+// The 8 frontier systems (13–20) each hold a station now (v4) — newly charted, with a
+// relay post for fuel, trade and the frontier contracts — which is why sites are 44 POIs:
+// 80 planets + 44 POIs = 124 sites. Stations are surveyed, not discoveries.
 export const SYSTEMS = [
   {
     id: 'solace', name: 'Solace', star: 'Solace Prime', starClass: 'G2V yellow dwarf', color: '#ffd97a',
@@ -191,9 +192,10 @@ SYSTEMS.push(
   },
 );
 
-// --- Systems 13–18: the frontier (v2). Newly charted, no station yet — planets only.
-// Each has a distinct star class, hazard and human hook. 3 planets carry a second,
-// deeper discovery (find2) found on a deep survey (v3 adds 6 more: 9 deep finds).
+// --- Systems 13–18: the frontier (v2). Newly charted — v4 gave each a station (a relay
+// post for fuel, trade and frontier contracts) so the frontier is playable, not just
+// charted. 3 planets carry a second, deeper discovery (find2), revealed by a deep survey
+// (v3 adds 6 more: 9 deep finds).
 SYSTEMS.push(
   {
     id: 'meridian', name: 'Meridian', star: 'Meridian White', starClass: 'A2V white star', color: '#f0f4ff',
@@ -204,7 +206,9 @@ SYSTEMS.push(
       { name: 'Cometfall', type: 'ice world', res: ['ice', 'helium'], find: 'Comet ice, fresh-fallen, still fizzing in the thin air.', find2: 'Deep survey: a frozen archive under the ice — star charts from before the Charter.' },
       { name: 'Dusk', type: 'twilight world', res: ['spore', 'ice'], find: 'A world in permanent dusk; the glowspores here never sleep.' },
     ],
-    pois: [],
+    pois: [
+      { kind: 'station', name: 'Meridian Relay', res: ['fuel'], find: 'A relay station at the first light of the Reach; dishes the size of towns, still listening.' },
+    ],
   },
   {
     id: 'hollow', name: 'Hollow', star: 'Hollow Ember', starClass: 'White dwarf', color: '#d8e6ff',
@@ -215,7 +219,9 @@ SYSTEMS.push(
       { name: 'Palefire', type: 'ember world', res: ['darkmatter', 'crystal'], find: 'The dead star\'s last fire, banked in crystal and still warm to the touch.' },
       { name: 'Hush', type: 'quiet world', res: ['ice', 'spore'], find: 'The quietest world in the Reach after Amen — and the Choir will not say why.', find2: 'Deep survey: a sealed vault under the hush, humming one note.' },
     ],
-    pois: [],
+    pois: [
+      { kind: 'station', name: 'Hollow Post', res: ['fuel'], find: 'A Warden post in a dead star system; the crew logs every knock from inside the hollow world.' },
+    ],
   },
   {
     id: 'keel', name: 'Keel', star: 'Keel Red', starClass: 'M3V red dwarf', color: '#ff6b6b',
@@ -226,7 +232,9 @@ SYSTEMS.push(
       { name: 'Keelhaul', type: 'storm world', res: ['xenon', 'helium'], find: 'Winds that strip a hull in an hour — and a weather station that still reports.' },
       { name: 'Anchor', type: 'metal world', res: ['titanium', 'platinum'], find: 'A metal anchor the size of a moon, dropped by someone, somewhere, long ago.', find2: 'Deep survey: the anchor is hollow — a hangar, with a ship still in it.' },
     ],
-    pois: [],
+    pois: [
+      { kind: 'station', name: 'Keel Anchorage', res: ['fuel'], find: 'A Freehold anchorage over a drowned world; the island below is a ship, and the bar never closes.' },
+    ],
   },
   {
     id: 'sable', name: 'Sable', star: 'Sable Young', starClass: 'T Tauri young star', color: '#ffd166',
@@ -237,7 +245,9 @@ SYSTEMS.push(
       { name: 'Dustfall', type: 'dust world', res: ['silica', 'iron'], find: 'Dust that has not yet decided what planet to be.' },
       { name: 'Proto', type: 'proto world', res: ['helium', 'xenon'], find: 'A ball of gas learning to be a world; the scoop-ships come here to practice.' },
     ],
-    pois: [],
+    pois: [
+      { kind: 'station', name: 'Cradle Station', res: ['fuel'], find: 'A nursery station over a world still being born; the crew watches mountains rise on their shift.' },
+    ],
   },
   {
     id: 'vigil', name: 'Vigil', star: 'Vigil Amber', starClass: 'K2V orange dwarf', color: '#ffb347',
@@ -248,7 +258,9 @@ SYSTEMS.push(
       { name: 'Watch', type: 'watch world', res: ['ice', 'helium'], find: 'A watchtower world; the crew here has watched the dark for forty years.' },
       { name: 'Toll', type: 'toll world', res: ['platinum', 'iron'], find: 'A toll station the size of a moon; the tariff is one story, told well.' },
     ],
-    pois: [],
+    pois: [
+      { kind: 'station', name: 'Vigil Checkpoint', res: ['fuel'], find: 'The last checkpoint before the dark; the Wardens here check papers twice and stories once.' },
+    ],
   },
   {
     id: 'abyss', name: 'Abyss', star: 'Abyss Pulse', starClass: 'Pulsar — neutron star', color: '#e0aaff',
@@ -259,7 +271,9 @@ SYSTEMS.push(
       { name: 'Tick', type: 'clock world', res: ['titanium', 'relic'], find: 'A world of clockwork ruins, ticking in time with the star.' },
       { name: 'Lastlight', type: 'dark world', res: ['darkmatter', 'relic'], find: 'The last light in the Reach; beyond it, only the Long Dark.' },
     ],
-    pois: [],
+    pois: [
+      { kind: 'station', name: 'Pulse Station', res: ['fuel'], find: 'A station riding the pulsar\'s blink; the crew times their sleep to the gamma flash.' },
+    ],
   },
 );
 
@@ -277,7 +291,9 @@ SYSTEMS.push(
       { name: 'Wrecklight', type: 'wreck world', res: ['titanium', 'platinum'], find: 'A wreck that still has its running lights on. No one boards it twice.' },
       { name: 'Lowtide', type: 'tidal ocean world', res: ['ice', 'spore'], find: 'Tides a kilometre high, twice a day, and a shore that never stays put.' },
     ],
-    pois: [],
+    pois: [
+      { kind: 'station', name: 'Shoal Salvage', res: ['fuel'], find: 'A salvager station over a reef of wrecks; the bones stay in place, the running lights stay on.' },
+    ],
   },
   {
     id: 'drift', name: 'Drift', star: 'Drift Dark', starClass: 'Rogue system — no star', color: '#9fd8c9',
@@ -288,18 +304,22 @@ SYSTEMS.push(
       { name: 'Drifter', type: 'ice storm world', res: ['ice', 'xenon'], find: 'An ice world in a permanent storm; the wind never stops, and neither do the survey beacons.' },
       { name: 'Farlight', type: 'dark world', res: ['xenon', 'darkmatter'], find: 'The farthest light in the Reach — a lamp left burning for ships that never come.' },
     ],
-    pois: [],
+    pois: [
+      { kind: 'station', name: 'Drift Beacon', res: ['fuel'], find: 'A beacon station with no sun to orbit; its lamp burns for ships that never come, just in case.' },
+    ],
   },
 );
 
 // --- Derived counts (the ledger, computed not asserted) ---
 export const PLANET_COUNT = SYSTEMS.reduce((n, s) => n + s.planets.length, 0); // 80
-export const POI_COUNT = SYSTEMS.reduce((n, s) => n + s.pois.length, 0); // 36
-export const SITE_COUNT = PLANET_COUNT + POI_COUNT; // 116
+export const POI_COUNT = SYSTEMS.reduce((n, s) => n + s.pois.length, 0); // 44
+export const SITE_COUNT = PLANET_COUNT + POI_COUNT; // 124
 export const DEEP_DISCOVERY_COUNT = SYSTEMS.reduce((n, s) => n + s.planets.filter((p) => p.find2).length, 0); // 9
 export const DISCOVERY_COUNT = PLANET_COUNT + SYSTEMS.reduce((n, s) => n + s.pois.filter((p) => p.kind === 'anomaly').length, 0) + DEEP_DISCOVERY_COUNT; // 80 + 12 + 9 = 101
 
-// --- Contracts: 24 delivery jobs. { id, name, resource, qty, system, pay, bySol, faction } ---
+// --- Contracts: 32 delivery jobs. { id, name, resource, qty, system, pay, bySol, faction } ---
+// c25–c32 (v4) are the frontier jobs: one per frontier system, delivered at that
+// system's new station, using resources surveyed from the system's own planets.
 export const CONTRACTS = [
   { id: 'c01', name: 'Ice for Haven', resource: 'ice', qty: 6, system: 'solace', pay: 180, bySol: 30, faction: 'charter' },
   { id: 'c02', name: 'Iron for the Spire', resource: 'iron', qty: 8, system: 'solace', pay: 200, bySol: 40, faction: 'charter' },
@@ -325,6 +345,14 @@ export const CONTRACTS = [
   { id: 'c22', name: 'Silica for the Beacon', resource: 'silica', qty: 10, system: 'lantern', pay: 240, bySol: 60, faction: 'wardens' },
   { id: 'c23', name: 'Dark matter for Terminus', resource: 'darkmatter', qty: 3, system: 'far dark', pay: 720, bySol: 90, faction: 'charter' },
   { id: 'c24', name: 'Relics for the Last Chart', resource: 'relic', qty: 3, system: 'far dark', pay: 560, bySol: 85, faction: 'choir' },
+  { id: 'c25', name: 'Crystal for Firstlight', resource: 'crystal', qty: 3, system: 'meridian', pay: 460, bySol: 75, faction: 'charter' },
+  { id: 'c26', name: 'Relics for the Vestige', resource: 'relic', qty: 2, system: 'hollow', pay: 500, bySol: 80, faction: 'choir' },
+  { id: 'c27', name: 'Platinum for the Anchor', resource: 'platinum', qty: 3, system: 'keel', pay: 420, bySol: 75, faction: 'freehold' },
+  { id: 'c28', name: 'Crystals for the Cradle', resource: 'crystal', qty: 4, system: 'sable', pay: 480, bySol: 80, faction: 'choir' },
+  { id: 'c29', name: 'Titanium for the Gatehouse', resource: 'titanium', qty: 5, system: 'vigil', pay: 400, bySol: 75, faction: 'wardens' },
+  { id: 'c30', name: 'Dark matter for the Pulse', resource: 'darkmatter', qty: 2, system: 'abyss', pay: 650, bySol: 85, faction: 'charter' },
+  { id: 'c31', name: 'Titanium for the Wrecklight', resource: 'titanium', qty: 4, system: 'shoal', pay: 380, bySol: 80, faction: 'freehold' },
+  { id: 'c32', name: 'Helium for Coldharbor', resource: 'helium', qty: 5, system: 'drift', pay: 340, bySol: 85, faction: 'wardens' },
 ];
 
 // --- Feats: 30. { id, name, desc, test(state) is evaluated in world.js by key } ---
@@ -342,12 +370,12 @@ export const FEATS = [
   { id: 'f11', name: 'First Contract', desc: 'Deliver your first contract.' },
   { id: 'f12', name: 'Five Contracts', desc: 'Deliver 5 contracts.' },
   { id: 'f13', name: 'Twelve Contracts', desc: 'Deliver 12 contracts.' },
-  { id: 'f14', name: 'Full Ledger', desc: 'Deliver all 24 contracts.' },
+  { id: 'f14', name: 'Full Ledger', desc: 'Deliver all 32 contracts.' },
   { id: 'f15', name: 'Rich', desc: 'Hold 1,000 credits at once.' },
   { id: 'f16', name: 'Tycoon', desc: 'Hold 3,000 credits at once.' },
   { id: 'f17', name: 'First Refit', desc: 'Buy your first upgrade.' },
   { id: 'f18', name: 'Full Refit', desc: 'Own 9 upgrades.' },
-  { id: 'f19', name: 'Maxed Hull', desc: 'Own all 18 upgrades.' },
+  { id: 'f19', name: 'Maxed Hull', desc: 'Own all 22 upgrades.' },
   { id: 'f20', name: 'Sling King', desc: 'Bank 100 fuel in slingshots.' },
   { id: 'f21', name: 'Far Dark', desc: 'Reach the Far Dark system.' },
   { id: 'f22', name: 'Gallow Run', desc: 'Visit the Gallow black hole.' },

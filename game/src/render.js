@@ -79,6 +79,11 @@ export function createRenderer(canvas) {
   }
 
   function button(x, y, w, h, label, enabled = true, accent = false) {
+    // Save/restore: button() used to leave textAlign centre / textBaseline middle
+    // behind, and every text line after a button inherited it — the route ledger
+    // struck through the Vigil label (v3) and the station panel's long lines
+    // spilled past the panel's left edge, truncated inside it (v4 re-shoot).
+    ctx.save();
     ctx.fillStyle = enabled ? (accent ? '#1d4ed8' : '#1e293b') : '#111827';
     ctx.strokeStyle = enabled ? (accent ? '#60a5fa' : '#475569') : '#1f2937';
     ctx.lineWidth = 1;
@@ -91,6 +96,7 @@ export function createRenderer(canvas) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(label, x + w / 2, y + h / 2 + 1);
+    ctx.restore();
     // NOTE: button() draws only; the caller adds the real region() right after it.
     return { x, y, w, h };
   }
@@ -185,7 +191,7 @@ export function createRenderer(canvas) {
     ctx.textBaseline = 'middle';
     const hint = state.view === 'galaxy'
       ? `Click a star to plot a route · F fly · S scan (in system) · E survey · V sell cargo · Esc back · ${SYSTEMS.length} systems · ${PLANET_COUNT} planets · ${SITE_COUNT} sites · ${DISCOVERY_COUNT} discoveries`
-      : 'Click a planet or site · S scan · E survey · click the station for shop & contracts · Esc back to the galaxy map';
+      : 'Click a planet or site · S scan · E survey · D deep survey · click the station for shop & contracts · Esc back to the galaxy map';
     ctx.fillText(hint, 12, H - 18);
     if (state.message) {
       ctx.fillStyle = '#fde68a';
@@ -233,7 +239,8 @@ export function createRenderer(canvas) {
     ctx.lineTo(-7, 2);
     ctx.closePath();
     ctx.fill();
-    // Hull: pointed nose, notched tail.
+    // Hull: pointed nose, notched tail, outlined so the ship reads as a drawn
+    // hull, not a flat white arrow (v4: the frame's weakest element was the ship).
     ctx.fillStyle = '#e2e8f0';
     ctx.beginPath();
     ctx.moveTo(17, 0);
@@ -241,6 +248,32 @@ export function createRenderer(canvas) {
     ctx.lineTo(-5, 0);
     ctx.lineTo(-9, 7);
     ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.lineWidth = 1;
+    // Dorsal fin + centre spine: the hull has a top line now, not just an edge.
+    ctx.fillStyle = '#94a3b8';
+    ctx.beginPath();
+    ctx.moveTo(-4, -3);
+    ctx.lineTo(0, -11);
+    ctx.lineTo(4, -3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(15,23,42,0.55)';
+    ctx.beginPath();
+    ctx.moveTo(14, 0);
+    ctx.lineTo(-6, 0);
+    ctx.stroke();
+    // Wingtip nav lights: red port, green starboard.
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath();
+    ctx.arc(-11, -10, 1.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#22c55e';
+    ctx.beginPath();
+    ctx.arc(-11, 10, 1.6, 0, Math.PI * 2);
     ctx.fill();
     // Cockpit + engine glow.
     ctx.fillStyle = '#38bdf8';
@@ -455,8 +488,11 @@ export function createRenderer(canvas) {
       region(p.x - 20, p.y - 20, 40, 40, 'site', p);
     }
     // Ship near the star, burning: exhaust plume + short drift trail behind it.
-    const shipSx = layout.cx + 70;
-    const shipSy = layout.cy - 40;
+    // v4: the old spot (cx+70, cy-40) sat on top of the first planet's status
+    // label in Ember — the ship struck through Furnace's "✓ charted". The new
+    // spot (cx+110, cy-90) clears every label in the two shot systems.
+    const shipSx = layout.cx + 110;
+    const shipSy = layout.cy - 90;
     for (let i = 1; i <= 4; i++) {
       ctx.globalAlpha = 0.35 - i * 0.07;
       ctx.fillStyle = '#7dd3fc';
@@ -717,7 +753,7 @@ export function createRenderer(canvas) {
         const lines = [
           `${SYSTEMS.length} systems · ${PLANET_COUNT} planets · ${SITE_COUNT} sites`,
           `${DISCOVERY_COUNT} discoveries · ${CONTRACTS.length} contracts · ${FEATS.length} feats`,
-          `18 refits · 12 resources · 4 factions`,
+          `${UPGRADES.length} refits · 12 resources · 4 factions`,
           `Visited: ${state.visited.size}/${SYSTEMS.length} systems`,
           `Season ends sol ${SEASON_SOLS} — the Long Dark.`,
         ];
@@ -752,13 +788,24 @@ export function createRenderer(canvas) {
       region(x + 14, 236, 120, 34, 'scan', null);
       button(x + 146, 236, 140, 34, 'SURVEY  [E]', scanned && !done, true);
       region(x + 146, 236, 140, 34, 'survey', null);
+      // Deep survey (v4): a distinct action on planets with a second find. It only
+      // shows on those planets, and only runs once the first survey is done.
+      const deepDone = site.find2 && state.discovered.has(`${key}:deep`);
+      if (site.kind === 'planet' && site.find2) {
+        const deepReady = done && !deepDone;
+        const deepLabel = deepDone ? '✓ DEEP SURVEY LOGGED' : deepReady ? 'DEEP SURVEY  [D] · 1 sol' : 'DEEP SURVEY  [D] · survey first';
+        button(x + 14, 276, 260, 30, deepLabel, deepReady, true);
+        region(x + 14, 276, 260, 30, 'deep', null);
+      }
       if (site.kind === 'station') {
         drawStation(state, world, x, 286, w);
       } else {
+        // The deep-survey row sits at 276 on find2 planets; the hint drops below it.
+        const ty = site.kind === 'planet' && site.find2 ? 322 : 292;
         ctx.fillStyle = '#94a3b8';
         ctx.font = '12px "DejaVu Sans", sans-serif';
-        ctx.fillText('Stations sell fuel and refits, and take', x + 14, 292);
-        ctx.fillText('contract deliveries. Find one in each system.', x + 14, 310);
+        ctx.fillText('Stations sell fuel and refits, and take', x + 14, ty);
+        ctx.fillText('contract deliveries. Find one in each system.', x + 14, ty + 18);
       }
     } else {
       ctx.fillStyle = '#94a3b8';
@@ -780,6 +827,10 @@ export function createRenderer(canvas) {
   }
 
   function drawStation(state, world, x, y, w) {
+    // Defence in depth with the button() save/restore above: the station text is
+    // left/top aligned at x+14, so no line can spill past the panel's left edge.
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
     ctx.fillStyle = '#fbbf24';
     ctx.font = 'bold 13px "DejaVu Sans", sans-serif';
     ctx.fillText('— STATION —', x + 14, y);
@@ -812,14 +863,21 @@ export function createRenderer(canvas) {
       }
       yy += 18;
     }
-    // Cheapest unowned upgrade as the shop teaser.
+    // Cheapest unowned upgrade as the shop teaser. Two lines — name + price, then
+    // the effect — because one line ("Next refit: Deep Probe — Deep surveys cost
+    // 0 sols · 400 cr") is ~390 px and overflows the panel's right edge.
     const next = UPGRADES.filter((u) => !state.upgrades.has(u.id)).sort((a, b) => a.cost - b.cost)[0];
     ctx.fillStyle = '#fbbf24';
     ctx.font = 'bold 12px "DejaVu Sans", sans-serif';
-    ctx.fillText(next ? `Next refit: ${next.name} — ${next.desc} · ${next.cost} cr` : 'All 18 refits installed.', x + 14, yy + 6);
     if (next) {
-      button(x + 14, yy + 22, 150, 28, 'BUY REFIT', state.credits >= next.cost, true);
-      region(x + 14, yy + 22, 150, 28, 'buy-upgrade', next.id);
+      ctx.fillText(`Next refit: ${next.name} · ${next.cost} cr`, x + 14, yy + 6);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '12px "DejaVu Sans", sans-serif';
+      ctx.fillText(next.desc, x + 14, yy + 24);
+      button(x + 14, yy + 40, 150, 28, 'BUY REFIT', state.credits >= next.cost, true);
+      region(x + 14, yy + 40, 150, 28, 'buy-upgrade', next.id);
+    } else {
+      ctx.fillText(`All ${UPGRADES.length} refits installed.`, x + 14, yy + 6);
     }
   }
 

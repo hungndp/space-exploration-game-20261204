@@ -4,6 +4,7 @@ export const ACTION_CONFIRM = 'confirm';
 export const ACTION_BACK = 'back';
 export const ACTION_SCAN = 'scan';
 export const ACTION_SURVEY = 'survey';
+export const ACTION_DEEP = 'deep';
 export const ACTION_FLY = 'fly';
 export const ACTION_SELL = 'sell';
 export const ACTION_PAUSE = 'pause';
@@ -17,6 +18,8 @@ const KEY_ACTIONS = {
   S: ACTION_SCAN,
   e: ACTION_SURVEY,
   E: ACTION_SURVEY,
+  d: ACTION_DEEP,
+  D: ACTION_DEEP,
   f: ACTION_FLY,
   F: ACTION_FLY,
   v: ACTION_SELL,

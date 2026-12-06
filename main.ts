@@ -3,7 +3,7 @@
 // (game/index.html and its ES modules, no library and no network request), and the program
 // hands it in. It copies game/ and screenshots/ from beside this file to /output and writes
 // /output/dossier.json, the summary the judge reads, with the vendored make.fun library.
-// The game: chart the Veil Reach — 20 systems, 80 planets, 116 sites, 101 discoveries —
+// The game: chart the Veil Reach — 20 systems, 80 planets, 124 sites, 101 discoveries —
 // before the Long Dark arrives on sol 120. Slingshot or burn: gravity rings bank fuel,
 // thrusters spend it. Put your 3 or 4 PNG or JPEG screenshots in screenshots/ (the first by
 // name is the cover) and run it.
@@ -45,7 +45,7 @@ try {
   );
   // Success: say what was handed in, so a local run shows the dossier landed.
   const dossierBytes = statSync(join(out, 'dossier.json')).size;
-  console.log(`starfall-chart v3 (20 systems · 80 planets · 116 sites · 101 discoveries): dossier.json written (${dossierBytes.toLocaleString('en-US')} bytes) to ${out}`);
+  console.log(`starfall-chart v4 (20 systems · 80 planets · 124 sites · 101 discoveries · 32 contracts): dossier.json written (${dossierBytes.toLocaleString('en-US')} bytes) to ${out}`);
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
   // buildDossier stops at its first refusal; print every one, each path with the cap it is over, and exit 1. The
