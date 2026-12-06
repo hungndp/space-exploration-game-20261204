@@ -109,6 +109,12 @@ export function stageShot(name, world) {
     s.discovered.add('solace:Brine');
     s.log.length = 0;
     world.log('DISCOVERY — Brine: A sea that never freezes; fishing skiffs harvest icebergs.');
+    // v4.3: the log line below says c01 was delivered, so the flag must agree —
+    // otherwise the frame contradicts itself (CONTRACTS 0/32 + an active DELIVER
+    // button for a contract the log claims is done). Done contracts are filtered
+    // out of the station panel (world.deliverableContractsFor), so c01 simply
+    // stops listing and only the Iron contract keeps its DELIVER button.
+    s.contractsDone.add('c01');
     world.log('CONTRACT — Ice for Haven delivered: +180 credits, Veil Charter standing up.');
     world.log('SCAN — Charter Spire: Fuel.');
     s.view = 'system';
